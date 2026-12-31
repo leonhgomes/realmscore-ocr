@@ -1,5 +1,6 @@
 package de.morzo.realmscore.data.ocr
 
+import java.text.Normalizer
 import kotlin.math.max
 
 /**
@@ -64,10 +65,12 @@ object StringDistance {
 
     /**
      * Normalizes a string for matching: lowercase, strip everything that is not a letter/digit, and
-     * fold common German diacritics so OCR slips (ä→a, ß→ss, …) still match.
+     * fold diacritics so OCR slips still match. German umlauts keep their two-letter form (ä→ae,
+     * ß→ss); every other accent, such as the Portuguese ã, ç, é and ô, is dropped (ã→a).
      */
     fun normalize(text: String): String {
-        val lowered = text.lowercase().trim()
+        // NFC first: an umlaut that arrives as letter + combining mark must still hit the cases below.
+        val lowered = Normalizer.normalize(text, Normalizer.Form.NFC).lowercase().trim()
         val sb = StringBuilder(lowered.length)
         for (ch in lowered) {
             when (ch) {
@@ -77,7 +80,10 @@ object StringDistance {
                 'ß' -> sb.append("ss")
                 // Letters only: card names carry no digits, so dropping them removes OCR noise from
                 // the value number / "35/53" index that can sit inside a crop.
-                else -> if (ch.isLetter()) sb.append(ch)
+                // Decomposing splits an accented letter into its base letter and a mark, and the mark
+                // is not a letter.
+                else -> Normalizer.normalize(ch.toString(), Normalizer.Form.NFD)
+                    .forEach { if (it.isLetter()) sb.append(it) }
             }
         }
         return sb.toString()

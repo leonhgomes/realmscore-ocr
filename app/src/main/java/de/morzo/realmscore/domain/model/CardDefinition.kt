@@ -12,4 +12,6 @@ data class CardDefinition(
     val nameEn: String? = null,
     /** Official English rule text (Phase 19), null if no override is available → falls back to [ruleTextDe]. */
     val ruleTextEn: String? = null,
+    /** Brazilian Portuguese card name, null if no override is available. Used to match scanned cards. */
+    val namePt: String? = null,
 )

@@ -119,10 +119,13 @@ class PromoScoringTest {
         assertEquals(2 + 50, points(TestFixture.score("world_tree", "phoenix", "rainstorm"), "world_tree"))
     }
 
-    @Test fun `demon blanks the phoenix when it is alone in one of its suits`() {
-        assertTrue("phoenix" in TestFixture.score("expansion_demon", "phoenix", "candle", "smoke").blankedKeys)
-        val r = TestFixture.score("expansion_demon", "phoenix", "candle", "smoke", "unicorn")
-        assertTrue(r.blankedKeys.isEmpty())
+    @Test fun `demon blanks the phoenix only when it is alone in all three suits`() {
+        assertEquals(setOf("phoenix", "king"), TestFixture.score("expansion_demon", "phoenix", "king").blankedKeys)
+        // One other Beast, Flame or Weather saves the phoenix, and the phoenix saves that card.
+        for (other in listOf("unicorn", "candle", "air_elemental")) {
+            val r = TestFixture.score("expansion_demon", "phoenix", other, "king")
+            assertEquals(other, setOf("king"), r.blankedKeys)
+        }
     }
 
     @Test fun `book of changes replaces the beast, flame and weather stay`() {

@@ -92,7 +92,8 @@ object DemonRule : CardScoringRule {
         val suitCounts = hand.flatMap { it.suits }.groupingBy { it }.eachCount()
         return hand
             .filter { it.originalKey != self.originalKey && !it.hasSuit(Suit.OUTSIDER) }
-            .filter { card -> card.suits.any { suitCounts[it] == 1 } }
+            // The Phoenix has to be alone in all of its suits at once; sharing any one of them saves it.
+            .filter { card -> card.suits.all { suitCounts[it] == 1 } }
             .map { it.originalKey }
             .toSet()
     }

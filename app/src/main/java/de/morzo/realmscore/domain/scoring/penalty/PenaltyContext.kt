@@ -15,7 +15,7 @@ class PenaltyContext(private val cancellations: List<PenaltyCancellation>) {
         return cancellations.any { c ->
             when (c) {
                 is PenaltyCancellation.CancelAll -> true
-                is PenaltyCancellation.CancelBySuit -> card.effectiveSuit in c.targetSuits
+                is PenaltyCancellation.CancelBySuit -> card.hasAnySuit(c.targetSuits)
                 is PenaltyCancellation.CancelOneOf -> c.targetCardKey != null && c.targetCardKey == card.originalKey
                 is PenaltyCancellation.StripSuitWord -> false
             }
@@ -30,7 +30,7 @@ class PenaltyContext(private val cancellations: List<PenaltyCancellation>) {
         val result = mutableSetOf<Suit>()
         for (c in cancellations) {
             if (c is PenaltyCancellation.StripSuitWord) {
-                val inScope = c.scopeSuits == null || card.effectiveSuit in c.scopeSuits
+                val inScope = c.scopeSuits == null || card.hasAnySuit(c.scopeSuits)
                 if (inScope) result += c.strippedSuits
             }
         }

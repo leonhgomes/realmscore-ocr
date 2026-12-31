@@ -13,6 +13,9 @@ import de.morzo.realmscore.domain.model.Suit
  *   effects. Mirage/Shapeshifter copy only name+suit → both false. Doppelganger copies penalty
  *   only → bonus=false, penalty=true. Book of Changes only overrides suit on the carrier of
  *   the changed card → bonus/penalty enabled stay as on the underlying card.
+ * - extraSuits: suits counted on top of effectiveSuit (Phoenix). They come from the card's bonus, so
+ *   the jokers that copy no bonus do not get them, and Book of Changes leaves them alone.
+ * - keepsSuitsWhenBlanked: see [ScoringContext.countingHand].
  */
 data class ResolvedCard(
     val originalKey: String,
@@ -21,4 +24,13 @@ data class ResolvedCard(
     val effectiveStrength: Int,
     val bonusEnabled: Boolean,
     val penaltyEnabled: Boolean,
-)
+    val extraSuits: Set<Suit> = emptySet(),
+    val keepsSuitsWhenBlanked: Boolean = false,
+) {
+    /** Every suit the card counts as. Rules ask this, not [effectiveSuit], whether a card "is" a suit. */
+    val suits: Set<Suit> get() = if (extraSuits.isEmpty()) setOf(effectiveSuit) else setOf(effectiveSuit) + extraSuits
+
+    fun hasSuit(suit: Suit): Boolean = suit == effectiveSuit || suit in extraSuits
+
+    fun hasAnySuit(wanted: Set<Suit>): Boolean = effectiveSuit in wanted || extraSuits.any { it in wanted }
+}

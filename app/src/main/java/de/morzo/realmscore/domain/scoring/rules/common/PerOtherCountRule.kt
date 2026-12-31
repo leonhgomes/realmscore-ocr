@@ -11,7 +11,7 @@ import de.morzo.realmscore.domain.scoring.ScoringContext
  *
  * If [isPenalty] is true, the rule contributes a penalty line item (negative amountPer)
  * AND respects PenaltyContext: full cancellation drops the whole effect; StripSuitWord
- * removes matched cards whose effective suit is in the stripped set from the count.
+ * leaves the stripped suits out of the count.
  */
 class PerOtherCountRule(
     private val matcher: CardMatcher,
@@ -43,10 +43,10 @@ class PerOtherCountRule(
         ctx: ScoringContext,
         strippedSuits: Set<de.morzo.realmscore.domain.model.Suit>,
     ): List<String> {
-        return ctx.nonBlankedHand().mapNotNull { c ->
-            if (excludeSelf && c.originalKey == self.originalKey) return@mapNotNull null
-            if (c.effectiveSuit in strippedSuits) return@mapNotNull null
-            if (matcher.matches(c)) c.originalKey else null
+        // A card counting twice (Phoenix) is listed twice, so its ring line carries both shares.
+        return ctx.countingHand().flatMap { c ->
+            if (excludeSelf && c.originalKey == self.originalKey) emptyList()
+            else List(matcher.count(c, strippedSuits)) { c.originalKey }
         }
     }
 

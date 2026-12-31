@@ -16,7 +16,7 @@ class PortugueseNamesTest {
 
     @Test
     fun `every card has a Portuguese name`() {
-        assertEquals(76, lookup.getEveryCard().size)
+        assertEquals(78, lookup.getEveryCard().size)
         assertEquals(emptyList<String>(), lookup.getEveryCard().filter { it.namePt == null }.map { it.key })
     }
 
@@ -35,6 +35,19 @@ class PortugueseNamesTest {
                 .groupBy({ it.first }, { it.second })
                 .filterValues { it.distinct().size > 1 }
             assertTrue("newSuits=$newSuits: $clashes", clashes.isEmpty())
+        }
+    }
+
+    @Test
+    fun `promo card titles match in every pool and look like no other card`() {
+        val pools = listOf(false, true).map { lookup.cardsFor(it) }
+        for ((title, key) in listOf("3 Bobo da Corte" to "jester", "Fenix" to "phoenix", "14 Fênix" to "phoenix", "Jester" to "jester")) {
+            assertTrue(title, pools.all { pool -> pool.any { it.key == key } })
+            val (best, second) = CardNameMatcher(lookup).scoredCandidates(title)
+            assertEquals(title, key, best.card.key)
+            assertEquals(title, 1f, best.score, 0f)
+            // 0.65 is the scanner's floor: with the right card gone, nothing else may be accepted.
+            assertTrue("$title ~ ${second.card.key} ${second.score}", second.score < 0.65f)
         }
     }
 

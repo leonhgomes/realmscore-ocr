@@ -9,7 +9,7 @@ import de.morzo.realmscore.domain.scoring.ScoringContext
 /** Kriegsherr: bonus = sum of base strengths of all non-blanked Army cards in hand. */
 object WarlordRule : CardScoringRule {
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val armies = ctx.nonBlankedHand().filter { it.effectiveSuit == Suit.ARMY }
+        val armies = ctx.countingHand().filter { it.hasSuit(Suit.ARMY) }
         val sum = armies.sumOf { it.effectiveStrength }
         if (sum == 0) return emptyList()
         return listOf(

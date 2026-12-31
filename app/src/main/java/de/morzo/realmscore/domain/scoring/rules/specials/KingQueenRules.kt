@@ -24,8 +24,8 @@ private fun royalArmyBonus(
     partnerKey: String,
     descriptionKey: String,
 ): List<EffectApplication> {
-    val pool = ctx.nonBlankedHand().filter { it.originalKey != self.originalKey }
-    val armies = pool.filter { it.effectiveSuit == Suit.ARMY }
+    val pool = ctx.countingHand().filter { it.originalKey != self.originalKey }
+    val armies = pool.filter { it.hasSuit(Suit.ARMY) }
     val armyCount = armies.size
     if (armyCount == 0) return emptyList()
     val partner = pool.firstOrNull { it.effectiveCardKey == partnerKey }

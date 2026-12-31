@@ -7,6 +7,10 @@ Reines Kotlin unter `domain/scoring/` — keine Android-Imports. Einstieg: `Scor
 - 53 Grundspiel-Karten in `assets/cards/base_game.json`, geladen von `data/cards/CardLookup.kt` zu
   `CardDefinition` (`key`, `nameDe`, `suit`, `baseStrength`, `ruleTextDe`, `isJoker`, `jokerType?`,
   optional `nameEn`/`ruleTextEn` aus `base_game_en.json`).
+- Zwei Promo-Karten in `assets/cards/promo.json` (`jester`, `phoenix`, Regeln in `PromoRules.kt`), immer
+  Teil des Pools. Der Phönix zählt zusätzlich als Flamme und Wetter (`extraSuits`) und behält blockiert
+  seine Farben mit Basisstärke 0 (`keepsSuitsWhenBlanked`). Regeln fragen Farben daher über
+  `ResolvedCard.hasSuit`/`suits` und `ScoringContext.countingHand()` ab.
 - Sortierung an der Quelle: nach Suit, dann alphabetisch (DE). Alle Konsumenten (Picker, Sandbox,
   Totenbeschwörer-Kandidaten …) erben diese Reihenfolge.
 - **Suits** (`domain/model/Suit.kt`): `ARMY, ARTIFACT, BEAST, FLAME, FLOOD, LAND, LEADER, WEAPON,

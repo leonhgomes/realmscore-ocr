@@ -223,12 +223,12 @@ private fun JokerRow(
             // shown, correctly). The label resolves the effectiveCardKey against the full card set
             // so it follows the active language (spec 25.7, Ursache B).
             JokerType.ISLAND ->
-                resolved.filter { it.originalKey != joker.key && it.effectiveSuit in JokerTargets.ISLAND_SUITS }
+                resolved.filter { it.originalKey != joker.key && it.hasAnySuit(JokerTargets.ISLAND_SUITS) }
                     .map { TargetOption(it.originalKey, it.effectiveLabel(allCards, locale)) }
             JokerType.FOUNTAIN_OF_LIFE ->
                 resolved.filter {
                     it.originalKey != joker.key &&
-                        it.effectiveSuit in JokerTargets.fountainSuits(joker.key) &&
+                        it.hasAnySuit(JokerTargets.fountainSuits(joker.key)) &&
                         it.effectiveStrength > 0
                 }.map { TargetOption(it.originalKey, it.effectiveLabel(allCards, locale)) }
             // Engel (Phase 30): protects any one other card of the resolved hand from blanking.

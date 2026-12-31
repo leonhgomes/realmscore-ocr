@@ -307,6 +307,8 @@
 
     <string name="effect_collector">Sammlung: %1$s Karten von %2$s</string>
     <!-- Phase 30: Der verfluchte Schatz -->
+    <string name="effect_jester_per_odd">+3 pro anderer Karte mit ungerader Basisstärke (× %1$s)</string>
+    <string name="effect_jester_all_odd">Alle Karten mit ungerader Basisstärke</string>
     <string name="effect_death_knight">+7 pro Waffe/Armee im Ablagebereich (× %1$s)</string>
     <string name="effect_lich">+10 pro Totenbeschwörer/anderem Untoten (× %1$s)</string>
     <string name="effect_ghost">+6 pro Zauberer/Artefakt/Outsider im Ablagebereich (× %1$s)</string>

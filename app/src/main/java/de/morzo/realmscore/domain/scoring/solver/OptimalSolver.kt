@@ -112,7 +112,7 @@ class OptimalSolver(
 
                 val islandOptions: List<String?> = if (island != null) {
                     listOf<String?>(null) + resolved
-                        .filter { it.originalKey != island.key && it.effectiveSuit in JokerTargets.ISLAND_SUITS }
+                        .filter { it.originalKey != island.key && it.hasAnySuit(JokerTargets.ISLAND_SUITS) }
                         .map { it.originalKey }
                 } else listOf(null)
 
@@ -121,7 +121,7 @@ class OptimalSolver(
                     listOf<String?>(null) + resolved
                         .filter {
                             it.originalKey != fountain.key &&
-                                it.effectiveSuit in suits &&
+                                it.hasAnySuit(suits) &&
                                 it.effectiveStrength > 0
                         }
                         .map { it.originalKey }

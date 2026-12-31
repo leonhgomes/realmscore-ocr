@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "key": "jester",
+      "nameEn": "Jester",
+      "ruleTextEn": "Bonus: +3 for each other card with an odd base strength OR +50 if all cards in hand have odd base strengths"
+    },
+    {
+      "key": "phoenix",
+      "nameEn": "Phoenix",
+      "ruleTextEn": "Bonus: Also counts as a Flame and a Weather; Penalty: Blanked with any Flood. If this card is Blanked for any reason, its base strength is reduced to 0 but it retains its suits"
+    }
+  ]
+}

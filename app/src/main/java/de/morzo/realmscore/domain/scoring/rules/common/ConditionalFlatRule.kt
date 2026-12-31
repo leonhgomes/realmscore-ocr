@@ -16,7 +16,7 @@ class ConditionalFlatRule(
 ) : CardScoringRule {
 
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val hand = ctx.nonBlankedHand()
+        val hand = ctx.countingHand()
         if (!condition.evaluate(hand, self)) return emptyList()
         return listOf(
             EffectApplication(

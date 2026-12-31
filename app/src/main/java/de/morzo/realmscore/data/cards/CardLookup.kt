@@ -14,9 +14,12 @@ class CardLookup(private val openAsset: (path: String) -> InputStream) {
 
     constructor(context: Context) : this({ path -> context.assets.open(path) })
 
-    /** Base game (53 cards), sorted. */
+    /** Base game (53 cards) plus the two promo cards (Jester, Phoenix), sorted. */
     private val baseCards: List<CardDefinition> by lazy {
-        loadFromAssets(ASSET_PATH, ASSET_PATH_EN, ASSET_PATH_PT).map { it.first }.sortedForPicker()
+        (
+            loadFromAssets(ASSET_PATH, ASSET_PATH_EN, ASSET_PATH_PT) +
+                loadFromAssets(PROMO_ASSET_PATH, PROMO_ASSET_PATH_EN, PROMO_ASSET_PATH_PT)
+            ).map { it.first }.sortedForPicker()
     }
 
     /**
@@ -44,7 +47,7 @@ class CardLookup(private val openAsset: (path: String) -> InputStream) {
     /** The base-game pool. Callers that know the game's mode use [cardsFor]. */
     fun getAll(): List<CardDefinition> = baseCards
 
-    /** The card pool of a game: the base game, or — with the expansion's new suits — the merged 68-card pool. */
+    /** The card pool of a game: the base game, or — with the expansion's new suits — the merged 70-card pool. */
     fun cardsFor(newSuits: Boolean): List<CardDefinition> = if (newSuits) newSuitsCards else baseCards
 
     /** Base + expansion cards, for lookups that must know every card (e.g. OCR name matching). */
@@ -148,6 +151,9 @@ class CardLookup(private val openAsset: (path: String) -> InputStream) {
         private const val ASSET_PATH = "cards/base_game.json"
         private const val ASSET_PATH_EN = "cards/base_game_en.json"
         private const val ASSET_PATH_PT = "cards/base_game_pt.json"
+        private const val PROMO_ASSET_PATH = "cards/promo.json"
+        private const val PROMO_ASSET_PATH_EN = "cards/promo_en.json"
+        private const val PROMO_ASSET_PATH_PT = "cards/promo_pt.json"
         private const val EXPANSION_ASSET_PATH = "cards/expansion_cursed_hoard.json"
         private const val EXPANSION_ASSET_PATH_EN = "cards/expansion_cursed_hoard_en.json"
         private const val EXPANSION_ASSET_PATH_PT = "cards/expansion_cursed_hoard_pt.json"
@@ -173,6 +179,8 @@ private data class CardDto(
     val jokerType: String? = null,
     /** Phase 30: base-game card this expansion card replaces in a new-suits game. */
     val replaces: String? = null,
+    val extraSuits: List<String> = emptyList(),
+    val keepsSuitsWhenBlanked: Boolean = false,
 ) {
     fun toDomain(
         nameEn: String? = null,
@@ -189,6 +197,8 @@ private data class CardDto(
         nameEn = nameEn,
         ruleTextEn = ruleTextEn,
         namePt = namePt,
+        extraSuits = extraSuits.map(Suit::valueOf).toSet(),
+        keepsSuitsWhenBlanked = keepsSuitsWhenBlanked,
     )
 }
 

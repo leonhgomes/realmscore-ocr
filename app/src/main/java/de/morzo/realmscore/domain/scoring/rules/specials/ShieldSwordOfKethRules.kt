@@ -27,8 +27,8 @@ private fun kethTierBonus(
     partnerKey: String,
     lowAmount: Int,
 ): List<EffectApplication> {
-    val pool = ctx.nonBlankedHand().filter { it.originalKey != self.originalKey }
-    val leaders = pool.filter { it.effectiveSuit == Suit.LEADER }
+    val pool = ctx.countingHand().filter { it.originalKey != self.originalKey }
+    val leaders = pool.filter { it.hasSuit(Suit.LEADER) }
     if (leaders.isEmpty()) return emptyList()
     val partner = pool.firstOrNull { it.effectiveCardKey == partnerKey }
     val amount = if (partner != null) 40 else lowAmount

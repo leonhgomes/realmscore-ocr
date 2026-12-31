@@ -304,6 +304,8 @@
 
     <string name="effect_collector">Collection: %1$s cards of %2$s <!-- NEEDS REVIEW --></string>
     <!-- Phase 30: Der verfluchte Schatz -->
+    <string name="effect_jester_per_odd">+3 per other card with an odd base strength (× %1$s)</string>
+    <string name="effect_jester_all_odd">All cards have an odd base strength</string>
     <string name="effect_death_knight">+7 per Weapon/Army in the discard area (× %1$s)</string>
     <string name="effect_lich">+10 per Necromancer/other Undead (× %1$s)</string>
     <string name="effect_ghost">+6 per Wizard/Artifact/Outsider in the discard area (× %1$s)</string>

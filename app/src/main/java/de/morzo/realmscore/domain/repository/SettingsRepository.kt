@@ -38,6 +38,13 @@ interface SettingsRepository {
     val defaultNewSuitsEnabled: Flow<Boolean>
     suspend fun setDefaultNewSuitsEnabled(value: Boolean)
 
+    /**
+     * Whether the Sandbox plays with the expansion's cards: their suits and their editions of the cards
+     * both games have. Default on.
+     */
+    val expansionEnabled: Flow<Boolean>
+    suspend fun setExpansionEnabled(value: Boolean)
+
     /** When true, the embedded KartenPick card picker shows its text-search field (default on). */
     val pickerSearchEnabled: Flow<Boolean>
     suspend fun setPickerSearchEnabled(value: Boolean)

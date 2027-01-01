@@ -48,6 +48,7 @@ data class SettingsUiState(
     val cameraScanEnabled: Boolean = false,
     val defaultCursedItemsEnabled: Boolean = false,
     val defaultNewSuitsEnabled: Boolean = false,
+    val expansionEnabled: Boolean = true,
     val dataInfo: DataInfo = DataInfo(),
 )
 
@@ -97,8 +98,9 @@ class SettingsViewModel(
         settings.cameraScanEnabled,
         settings.defaultCursedItemsEnabled,
         settings.defaultNewSuitsEnabled,
-    ) { pickerSearch, cameraScan, cursedItems, newSuits ->
-        CaptureFlags(pickerSearch, cameraScan, cursedItems, newSuits)
+        settings.expansionEnabled,
+    ) { pickerSearch, cameraScan, cursedItems, newSuits, expansion ->
+        CaptureFlags(pickerSearch, cameraScan, cursedItems, newSuits, expansion)
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -120,6 +122,7 @@ class SettingsViewModel(
             cameraScanEnabled = captureFlags.cameraScan,
             defaultCursedItemsEnabled = captureFlags.cursedItems,
             defaultNewSuitsEnabled = captureFlags.newSuits,
+            expansionEnabled = captureFlags.expansion,
             dataInfo = dataInfo,
         )
     }.stateIn(
@@ -166,6 +169,10 @@ class SettingsViewModel(
 
     fun setDefaultNewSuitsEnabled(value: Boolean) {
         viewModelScope.launch { settings.setDefaultNewSuitsEnabled(value) }
+    }
+
+    fun setExpansionEnabled(value: Boolean) {
+        viewModelScope.launch { settings.setExpansionEnabled(value) }
     }
 
     /**
@@ -245,6 +252,7 @@ class SettingsViewModel(
         val cameraScan: Boolean,
         val cursedItems: Boolean,
         val newSuits: Boolean,
+        val expansion: Boolean,
     )
 
     private data class PrefsSnapshot(

@@ -11,7 +11,7 @@ Este arquivo é carregado em toda sessão. Mantenha-o curto.
 
 ## O que é o projeto
 
-App Android que pontua mãos do jogo de cartas *Fantasy Realms*. É um fork pessoal do
+**RealmLens**: app Android que pontua mãos do jogo de cartas *Fantasy Realms*. É um fork do
 [RealmScore](https://github.com/BastianSetter/realmscore), de Bastian Setter.
 
 Objetivo do fork: fotografar a mão no fim da rodada, reconhecer as cartas no próprio celular, deixar
@@ -25,6 +25,10 @@ Decisões já tomadas:
   colada por cima das cartas.
 - Os nomes em português vêm das cartas físicas do Leonardo. **Não invente nem traduza nomes de
   cartas**; se faltar um, pergunte.
+- O `applicationId` é `io.github.leonhgomes.realmlens` e **não muda mais**. Os pacotes Kotlin continuam
+  `de.morzo.realmscore`. Versão própria a partir da 1.0.0; a cada release, aumente `versionCode`.
+- O app só pede a câmera. As permissões de Bluetooth (partidas escondidas) e de internet (métricas do
+  ML Kit) ficam fora do `AndroidManifest.xml` de propósito.
 - Cada carta tem um `key` único. Os nomes em cada idioma apontam para esse `key`.
 
 ## Onde ficam as partes principais
@@ -78,6 +82,10 @@ Comando, use `gradlew.bat`.
   variável de ambiente do Windows para a pasta `jbr` do Android Studio (normalmente
   `C:\Program Files\Android\Android Studio\jbr`) e abra um terminal novo. Não grave esse caminho no
   repositório.
+- APK para publicar: `./gradlew.bat :app:assemblePlayRelease`, que é minificado e só sai assinado se
+  houver `keystore.properties` na raiz (ignorado pelo Git). A chave e as senhas ficam só no computador
+  do Leonardo: nunca as versione, mostre ou copie. Textos ou classes buscados por nome precisam de
+  regra em `res/raw/keep.xml` ou `proguard-rules.pro`.
 - Para encurtar a saída no PowerShell, acrescente `2>&1 | Select-Object -Last 80`.
 
 ## Testar no celular

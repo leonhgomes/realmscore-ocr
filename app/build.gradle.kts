@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+}
+
+// Signing data of the RealmLens release, kept on the publisher's computer only: keystore.properties in
+// the project root (git-ignored) with storeFile, storePassword, keyAlias and keyPassword. Without the
+// file the release APK is built unsigned.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -14,11 +24,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "de.morzo.realmscore"
+        // RealmLens has its own id; the Kotlin packages keep the name of the original, RealmScore.
+        applicationId = "io.github.leonhgomes.realmlens"
         minSdk = 29   // war 26 – für automatische Silbentrennung (Hyphens.Auto, API 29+)
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.4.0"
+        // Own numbering, starting at 1.0.0 (based on RealmScore 1.4.0).
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -39,8 +51,20 @@ android {
         }
     }
 
+    signingConfigs {
+        if (!keystoreProperties.isEmpty) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

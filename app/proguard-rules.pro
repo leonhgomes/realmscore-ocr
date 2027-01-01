@@ -37,3 +37,8 @@
 
 # ---- App-specific models referenced by reflection (none today, kept defensively) ----
 -keep class de.morzo.realmscore.domain.model.** { *; }
+
+# ---- ML Kit (play flavor) ----
+# ML Kit creates its registrars by reflection. Its own rule keeps only the classes, and R8 (AGP 9)
+# then drops their constructors: the release build crashed at start.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { void <init>(); }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RealmScore</string>
+    <string name="app_name">RealmLens</string>
     <string name="onboarding_headline">Willkommen!</string>
     <string name="onboarding_body">Diese App hilft dir beim Punkte-Zählen für Fantastische Reiche. Erzähl mir kurz, wie du heißt.</string>
     <string name="onboarding_name_label">Dein Name</string>
@@ -506,7 +506,7 @@
     <string name="backup_import_error_invalid">Die Datei konnte nicht gelesen werden.</string>
     <string name="backup_export_error">Das Backup konnte nicht erstellt werden.</string>
     <string name="backup_share_title">Backup teilen</string>
-    <string name="backup_filename">realmscore_backup_%1$s.json</string>
+    <string name="backup_filename">realmlens_backup_%1$s.json</string>
 
     <!-- Profilverwaltung (Phase 17) -->
     <string name="settings_manage_profiles">Profile verwalten</string>
@@ -547,7 +547,9 @@
     <string name="action_close">Schließen</string>
 
     <string name="about_version">Version %1$s</string>
-    <string name="about_license">Lizenz: GPL-3.0</string>
+    <string name="about_fork">RealmLens ist eine veränderte Version (Fork) von RealmScore von Bastian Setter, angepasst von Leonardo.</string>
+    <string name="about_license">Lizenz: GPL-3.0-or-later</string>
+    <string name="about_source">Quellcode</string>
     <string name="about_disclaimer">Diese App ist eine Fan-Implementierung und nicht mit WizKids/Strohmann Games assoziiert.</string>
     <!-- Shown only where translated: Portuguese, whose expansion terms are an unofficial translation -->
     <string name="about_translation_note"></string>

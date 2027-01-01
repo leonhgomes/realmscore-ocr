@@ -5,7 +5,8 @@ package de.morzo.realmscore.ui.nav
  * onboarding, and the single-hand Sandbox, the game flow, history, statistics and every option that
  * only matters to games stay out of reach.
  *
- * All of that is hidden, not deleted. Set this to false to get the full app back.
+ * All of that is hidden, not deleted. Set this to false to get the full app back. Playing together
+ * over Bluetooth also needs its permissions back in AndroidManifest.xml (see the note there).
  */
 const val SANDBOX_ONLY = true
 

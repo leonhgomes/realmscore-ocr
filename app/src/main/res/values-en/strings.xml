@@ -450,6 +450,7 @@
     <string name="settings_language_system">System</string>
     <string name="settings_language_german">Deutsch</string>
     <string name="settings_language_english">English</string>
+    <string name="settings_language_portuguese">Português (Brasil)</string>
 
     <string name="settings_theme_mode">Color scheme</string>
     <string name="settings_theme_system">System</string>

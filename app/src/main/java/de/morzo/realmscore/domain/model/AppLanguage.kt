@@ -7,7 +7,8 @@ package de.morzo.realmscore.domain.model
 enum class AppLanguage(val flagEmoji: String) {
     SYSTEM("🌐"), // 🌐 globe — follow device locale
     GERMAN("🇩🇪"), // 🇩🇪
-    ENGLISH("🇬🇧"); // 🇬🇧
+    ENGLISH("🇬🇧"), // 🇬🇧
+    PORTUGUESE("🇧🇷"); // 🇧🇷
 
     companion object {
         fun fromName(name: String?): AppLanguage =

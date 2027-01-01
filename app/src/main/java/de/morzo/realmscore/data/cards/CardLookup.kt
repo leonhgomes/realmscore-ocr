@@ -4,6 +4,7 @@ import android.content.Context
 import de.morzo.realmscore.domain.model.CardDefinition
 import de.morzo.realmscore.domain.model.JokerType
 import de.morzo.realmscore.domain.model.Suit
+import de.morzo.realmscore.domain.model.matchesNameQuery
 import de.morzo.realmscore.domain.scoring.joker.JokerTargets
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -58,10 +59,7 @@ class CardLookup(private val openAsset: (path: String) -> InputStream) {
     fun search(query: String, newSuits: Boolean = false): List<CardDefinition> {
         val cards = cardsFor(newSuits)
         if (query.isBlank()) return cards
-        val q = query.trim().lowercase()
-        return cards.filter {
-            it.nameDe.lowercase().contains(q) || it.nameEn?.lowercase()?.contains(q) == true
-        }
+        return cards.filter { it.matchesNameQuery(query) }
     }
 
     fun filterBySuits(suits: Set<Suit>, newSuits: Boolean = false): List<CardDefinition> {
@@ -109,13 +107,14 @@ class CardLookup(private val openAsset: (path: String) -> InputStream) {
     ): List<Pair<CardDefinition, String?>> {
         val file = json.decodeFromString<CardDataFile>(readAsset(path))
         val overrides = loadEnOverrides(pathEn)
-        val namesPt = loadPtNames(pathPt)
+        val overridesPt = loadPtOverrides(pathPt)
         return file.cards.map { dto ->
             val override = overrides[dto.key]
             dto.toDomain(
                 nameEn = override?.nameEn,
                 ruleTextEn = override?.ruleTextEn,
-                namePt = namesPt[dto.key],
+                namePt = overridesPt[dto.key]?.namePt?.trim()?.ifEmpty { null },
+                ruleTextPt = overridesPt[dto.key]?.ruleTextPt?.trim()?.ifEmpty { null },
             ) to dto.replaces
         }
     }
@@ -135,13 +134,11 @@ class CardLookup(private val openAsset: (path: String) -> InputStream) {
     }.getOrDefault(emptyMap())
 
     /**
-     * Loads an optional Brazilian Portuguese name file, key to name. Like the English one it may be
-     * missing. Blank names count as absent, so a half-filled file never matches an empty string.
+     * Loads an optional Brazilian Portuguese override file. Like the English one it may be missing.
+     * The caller treats blank texts as absent, so a half-filled file never matches an empty string.
      */
-    private fun loadPtNames(path: String): Map<String, String> = runCatching {
-        json.decodeFromString<CardPtDataFile>(readAsset(path)).cards
-            .filter { it.namePt.isNotBlank() }
-            .associate { it.key to it.namePt.trim() }
+    private fun loadPtOverrides(path: String): Map<String, CardPtOverrideDto> = runCatching {
+        json.decodeFromString<CardPtDataFile>(readAsset(path)).cards.associateBy { it.key }
     }.getOrDefault(emptyMap())
 
     private fun readAsset(path: String): String =
@@ -186,6 +183,7 @@ private data class CardDto(
         nameEn: String? = null,
         ruleTextEn: String? = null,
         namePt: String? = null,
+        ruleTextPt: String? = null,
     ): CardDefinition = CardDefinition(
         key = key,
         nameDe = nameDe,
@@ -197,6 +195,7 @@ private data class CardDto(
         nameEn = nameEn,
         ruleTextEn = ruleTextEn,
         namePt = namePt,
+        ruleTextPt = ruleTextPt,
         extraSuits = extraSuits.map(Suit::valueOf).toSet(),
         keepsSuitsWhenBlanked = keepsSuitsWhenBlanked,
     )
@@ -225,4 +224,5 @@ private data class CardPtDataFile(
 private data class CardPtOverrideDto(
     val key: String,
     val namePt: String,
+    val ruleTextPt: String? = null,
 )

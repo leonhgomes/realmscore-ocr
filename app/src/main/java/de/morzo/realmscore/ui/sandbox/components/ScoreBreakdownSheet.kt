@@ -23,10 +23,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.morzo.realmscore.R
 import de.morzo.realmscore.domain.model.CardDefinition
+import de.morzo.realmscore.domain.model.Suit
 import de.morzo.realmscore.domain.model.displayName
 import de.morzo.realmscore.domain.scoring.CardScoreResult
 import de.morzo.realmscore.domain.scoring.EffectApplication
 import de.morzo.realmscore.domain.scoring.ScoringResult
+import de.morzo.realmscore.ui.components.suitLabelRes
 import de.morzo.realmscore.ui.util.currentLocale
 
 /**
@@ -179,9 +181,13 @@ fun BreakdownEffectRow(
     val resId = remember(effect.descriptionKey) {
         context.resources.getIdentifier(effect.descriptionKey, "string", context.packageName)
     }
-    val args = remember(effect, locale, cardLookup) {
+    val args = remember(effect, locale, cardLookup, context) {
         val nameArg = effect.nameCardKey?.let { cardLookup(it)?.displayName(locale) ?: it }
-        (listOfNotNull(nameArg) + effect.descriptionArgs).toTypedArray()
+        // The engine names a suit by its enum constant (Collector); show its localized label.
+        val descriptionArgs = effect.descriptionArgs.map { arg ->
+            Suit.entries.firstOrNull { it.name == arg }?.let { context.getString(suitLabelRes(it)) } ?: arg
+        }
+        (listOfNotNull(nameArg) + descriptionArgs).toTypedArray()
     }
     val text = remember(effect, resId, args) {
         if (resId == 0) {

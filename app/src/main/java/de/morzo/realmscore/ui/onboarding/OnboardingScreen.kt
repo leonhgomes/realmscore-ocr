@@ -125,6 +125,7 @@ private fun LanguageSelector(
                     AppLanguage.SYSTEM -> R.string.settings_language_system
                     AppLanguage.GERMAN -> R.string.settings_language_german
                     AppLanguage.ENGLISH -> R.string.settings_language_english
+                    AppLanguage.PORTUGUESE -> R.string.settings_language_portuguese
                 }
                 val label = stringResource(labelRes)
                 val content: @Composable () -> Unit = {

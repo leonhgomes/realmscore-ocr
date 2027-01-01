@@ -453,6 +453,7 @@
     <string name="settings_language_system">System</string>
     <string name="settings_language_german">Deutsch</string>
     <string name="settings_language_english">English</string>
+    <string name="settings_language_portuguese">Português (Brasil)</string>
 
     <string name="settings_theme_mode">Farbschema</string>
     <string name="settings_theme_system">System</string>
@@ -532,6 +533,8 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_license">Lizenz: GPL-3.0</string>
     <string name="about_disclaimer">Diese App ist eine Fan-Implementierung und nicht mit WizKids/Strohmann Games assoziiert.</string>
+    <!-- Shown only where translated: Portuguese, whose expansion terms are an unofficial translation -->
+    <string name="about_translation_note"></string>
 
     <!-- Username change (Phase 15) -->
     <string name="username_change_title">Username ändern</string>

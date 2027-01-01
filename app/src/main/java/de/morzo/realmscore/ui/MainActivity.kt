@@ -89,4 +89,5 @@ private fun AppLanguage.toLocaleOrNull(): Locale? = when (this) {
     AppLanguage.SYSTEM -> null
     AppLanguage.GERMAN -> Locale.forLanguageTag("de")
     AppLanguage.ENGLISH -> Locale.forLanguageTag("en")
+    AppLanguage.PORTUGUESE -> Locale.forLanguageTag("pt-BR")
 }

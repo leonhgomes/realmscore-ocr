@@ -82,6 +82,7 @@ import de.morzo.realmscore.ui.sandbox.components.JokerSection
 import de.morzo.realmscore.ui.sandbox.components.SandboxCursedItemsSection
 import de.morzo.realmscore.ui.sandbox.components.SandboxDiscardSection
 import de.morzo.realmscore.ui.scan.CameraScanScreen
+import de.morzo.realmscore.ui.scan.cameraIsSideways
 import de.morzo.realmscore.ui.util.displayName
 import de.morzo.realmscore.ui.util.sortedByLocalizedSuitAndName
 import kotlinx.coroutines.launch
@@ -152,46 +153,52 @@ fun RoundTableScreen(
         }
     }
 
+    val cameraSideways = cameraIsSideways()
+    val name = selected?.let { seatName(it, state) } ?: stringResource(R.string.table_scoreboard)
+    val scanTitle = stringResource(R.string.table_scan_title, name)
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    val name = selected?.let { seatName(it, state) } ?: stringResource(R.string.table_scoreboard)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (scanKey != null) stringResource(R.string.table_scan_title, name) else name,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (selected is Seat.Player && scanKey == null) {
-                            IconButton(onClick = { renaming = selected.index }) {
-                                Icon(Icons.Default.Edit, stringResource(R.string.table_rename_player))
+            // Lying on its side, the phone has no height to spare: the camera shows the title itself.
+            if (scanKey == null || !cameraSideways) {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = if (scanKey != null) scanTitle else name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (selected is Seat.Player && scanKey == null) {
+                                IconButton(onClick = { renaming = selected.index }) {
+                                    Icon(Icons.Default.Edit, stringResource(R.string.table_rename_player))
+                                }
                             }
                         }
-                    }
-                },
-                navigationIcon = {
-                    if (scanKey != null) {
-                        IconButton(onClick = { scanEntryKey = null }) {
-                            Icon(Icons.Default.Close, stringResource(R.string.action_cancel))
-                        }
-                    }
-                },
-                actions = {
-                    if (scanKey == null) {
-                        if (selected is Seat.Player) {
-                            IconButton(onClick = { openCamera(selected) }) {
-                                Icon(Icons.Default.CameraAlt, stringResource(R.string.camera_scan_title))
+                    },
+                    navigationIcon = {
+                        if (scanKey != null) {
+                            IconButton(onClick = { scanEntryKey = null }) {
+                                Icon(Icons.Default.Close, stringResource(R.string.action_cancel))
                             }
                         }
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(Icons.Default.Settings, stringResource(R.string.tab_settings))
+                    },
+                    actions = {
+                        if (scanKey == null) {
+                            if (selected is Seat.Player) {
+                                IconButton(onClick = { openCamera(selected) }) {
+                                    Icon(Icons.Default.CameraAlt, stringResource(R.string.camera_scan_title))
+                                }
+                            }
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(Icons.Default.Settings, stringResource(R.string.tab_settings))
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -232,6 +239,8 @@ fun RoundTableScreen(
                 // A card already seen elsewhere is kept and reported: the earlier photo may be the wrong one.
                 excludedKeys = emptySet(),
                 withItems = selected is Seat.Player,
+                title = scanTitle,
+                onClose = { scanEntryKey = null },
                 onScanComplete = { result ->
                     val taken = viewModel.setCardsFromScan(
                         selected,

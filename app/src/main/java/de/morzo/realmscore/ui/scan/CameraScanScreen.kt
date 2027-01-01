@@ -33,13 +33,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -64,7 +60,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -111,6 +106,9 @@ fun CameraScanScreen(
     modifier: Modifier = Modifier,
     /** Whether cursed items in the picture are read too. */
     withItems: Boolean = false,
+    /** Shown beside the image while [cameraIsSideways], in place of the caller's top bar. */
+    title: String? = null,
+    onClose: (() -> Unit)? = null,
 ) {
     // Key by the entry so each hand/Mittelfeld gets a fresh VM with the right slot count and no
     // carried-over recognition result.
@@ -217,96 +215,75 @@ fun CameraScanScreen(
         )
     }
 
-    Box(modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize().onSizeChanged { viewSize.set(it) },
-            factory = { ctx ->
-                val previewView = PreviewView(ctx)
-                val providerFuture = ProcessCameraProvider.getInstance(ctx)
-                providerFuture.addListener({
-                    val provider = providerFuture.get()
-                    preview.surfaceProvider = previewView.surfaceProvider
-                    fun bind(vararg useCases: UseCase) = runCatching {
-                        provider.unbindAll()
-                        provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, *useCases)
-                    }
-                    // A camera that can't serve all three at once still takes photos.
-                    val bound = if (analysis != null) {
-                        bind(preview, imageCapture, analysis).recoverCatching { bind(preview, imageCapture).getOrThrow() }
+    val hint = when {
+        state.recognitionFailed -> stringResource(R.string.camera_scan_failed)
+        scanner.usesFanLayout && columns >= 2 -> stringResource(R.string.camera_scan_hint_fan_double)
+        scanner.usesFanLayout -> stringResource(R.string.camera_scan_hint_fan_single)
+        analysis != null -> stringResource(R.string.camera_scan_hint_live)
+        else -> stringResource(R.string.camera_scan_hint)
+    }
+
+    Box(modifier.fillMaxSize()) {
+        val sideways = cameraIsSideways()
+        CameraScanLayout(
+            sideways = sideways,
+            controls = { controlsModifier ->
+                CameraScanControls(
+                    sideways = sideways,
+                    hint = hint,
+                    useText = if (state.liveTitles.isEmpty()) {
+                        null
                     } else {
-                        bind(preview, imageCapture)
-                    }
-                    camera = bound.getOrNull()
-                }, ContextCompat.getMainExecutor(ctx))
-                previewView
-            },
-        )
-
-        // Tesseract needs the cards arranged as a fan; ML Kit takes a free whole-hand photo. Show the
-        // dashed guide (1 stack for a hand, 2 side-by-side stacks for the 10/12 Mittelfeld) only for the
-        // fan engine, so the user knows how to lay the cards. The overlay is purely visual (no touch).
-        if (scanner.usesFanLayout) {
-            FanGuideOverlay(
-                columns = columns,
-                cardCount = maxCards,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        LiveLabels(titles = state.liveTitles, modifier = Modifier.fillMaxSize())
-
-        IconButton(
-            onClick = { flashOn = !flashOn },
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-        ) {
-            Icon(
-                imageVector = if (flashOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
-                contentDescription = stringResource(R.string.camera_scan_flash),
-                tint = Color.White,
-            )
-        }
-
-        // Hint at the top of the preview (clear of the flash button on the right), so the bottom
-        // controls stay uncluttered and the guide frame below it is unobstructed.
-        Text(
-            text = when {
-                state.recognitionFailed -> stringResource(R.string.camera_scan_failed)
-                scanner.usesFanLayout && columns >= 2 ->
-                    stringResource(R.string.camera_scan_hint_fan_double)
-                scanner.usesFanLayout -> stringResource(R.string.camera_scan_hint_fan_single)
-                analysis != null -> stringResource(R.string.camera_scan_hint_live)
-                else -> stringResource(R.string.camera_scan_hint)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .padding(top = 16.dp, start = 56.dp, end = 56.dp),
-        )
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (state.liveTitles.isNotEmpty()) {
-                Button(onClick = vm::acceptLive) {
-                    Text(useLiveText(cards = state.liveCards.size, items = state.liveItems.size))
-                }
-            }
-            FloatingActionButton(onClick = capture) {
-                Icon(
-                    imageVector = Icons.Filled.CameraAlt,
-                    contentDescription = stringResource(R.string.camera_scan_capture),
+                        useLiveText(cards = state.liveCards.size, items = state.liveItems.size)
+                    },
+                    flashOn = flashOn,
+                    onUse = vm::acceptLive,
+                    onCapture = capture,
+                    onToggleFlash = { flashOn = !flashOn },
+                    onManual = onManual,
+                    modifier = controlsModifier,
+                    title = title,
+                    onClose = onClose,
                 )
-            }
-            OutlinedButton(onClick = onManual) {
-                Text(stringResource(R.string.camera_scan_manual))
+            },
+        ) { imageModifier ->
+            Box(imageModifier) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize().onSizeChanged { viewSize.set(it) },
+                    factory = { ctx ->
+                        val previewView = PreviewView(ctx)
+                        val providerFuture = ProcessCameraProvider.getInstance(ctx)
+                        providerFuture.addListener({
+                            val provider = providerFuture.get()
+                            preview.surfaceProvider = previewView.surfaceProvider
+                            fun bind(vararg useCases: UseCase) = runCatching {
+                                provider.unbindAll()
+                                provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, *useCases)
+                            }
+                            // A camera that can't serve all three at once still takes photos.
+                            val bound = if (analysis != null) {
+                                bind(preview, imageCapture, analysis).recoverCatching { bind(preview, imageCapture).getOrThrow() }
+                            } else {
+                                bind(preview, imageCapture)
+                            }
+                            camera = bound.getOrNull()
+                        }, ContextCompat.getMainExecutor(ctx))
+                        previewView
+                    },
+                )
+
+                // Tesseract needs the cards arranged as a fan; ML Kit takes a free whole-hand photo. Show the
+                // dashed guide (1 stack for a hand, 2 side-by-side stacks for the 10/12 Mittelfeld) only for the
+                // fan engine, so the user knows how to lay the cards. The overlay is purely visual (no touch).
+                if (scanner.usesFanLayout) {
+                    FanGuideOverlay(
+                        columns = columns,
+                        cardCount = maxCards,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                LiveLabels(titles = state.liveTitles, modifier = Modifier.fillMaxSize())
             }
         }
 
@@ -370,7 +347,7 @@ private fun useLiveText(cards: Int, items: Int): String {
 
 /** The name of each recognised card and cursed item, centred on its title in the camera image. */
 @Composable
-private fun LiveLabels(titles: List<LiveTitle>, modifier: Modifier = Modifier) {
+internal fun LiveLabels(titles: List<LiveTitle>, modifier: Modifier = Modifier) {
     val locale = currentLocale()
     Box(modifier) {
         titles.forEach { live ->

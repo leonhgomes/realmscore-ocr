@@ -10,6 +10,7 @@ import de.morzo.realmscore.data.repository.RoundScoringContext
 import de.morzo.realmscore.domain.game.HandRules
 import de.morzo.realmscore.domain.model.CardDefinition
 import de.morzo.realmscore.domain.model.CursedItem
+import de.morzo.realmscore.domain.model.totalPoints
 import de.morzo.realmscore.domain.model.JokerType
 import de.morzo.realmscore.domain.repository.HandCardEntry
 import de.morzo.realmscore.domain.repository.HandCardRepository
@@ -94,7 +95,7 @@ data class PlayerHandEntryUiState(
 
     /** Summed points of the selected cursed items. */
     val cursedPoints: Int
-        get() = cursedItems.filter { it.key in cursedItemKeys }.sumOf { it.pointsFor(playerCount) }
+        get() = cursedItems.filter { it.key in cursedItemKeys }.totalPoints(playerCount)
 
     /** Whether the entered card count is legal (hand: incl. Kobold/Dschinn/Portal and the Necromancer pull). */
     val hasValidCardCount: Boolean

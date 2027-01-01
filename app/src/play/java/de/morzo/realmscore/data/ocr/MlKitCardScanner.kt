@@ -18,8 +18,13 @@ import kotlin.coroutines.resume
  * only the lines that sit **on a red banner** — card *titles* are white-on-red, whereas rule text is
  * dark-on-white — so the bonus/penalty text (which names *other* cards, e.g. "…mit Regensturm…") can
  * never produce a false match. Matching is the shared [CardNameMatcher].
+ *
+ * Cursed items have dark titles on parchment instead; [CursedItemFinder] picks them from all lines.
  */
-class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
+class MlKitCardScanner(
+    private val matcher: CardNameMatcher,
+    private val itemFinder: CursedItemFinder,
+) : CardScanner {
 
     override val usesFanLayout: Boolean = false
 
@@ -39,7 +44,9 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
         newSuits: Boolean,
         excludedKeys: Set<String>,
     ): ScanResult =
-        analyze(source, rotationDegrees, maxCards, newSuits).regions.distinctBestCards(excludedKeys)
+        analyze(source, rotationDegrees, maxCards, newSuits).let { report ->
+            report.regions.distinctBestCards(excludedKeys).copy(items = report.items.map { it.item })
+        }
 
     override suspend fun recognizeDetailed(
         source: Bitmap,
@@ -53,17 +60,22 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
         maxCards: Int,
         newSuits: Boolean,
         excludedKeys: Set<String>,
-    ): List<LiveCard> =
-        analyze(frame, 0, maxCards, newSuits, bannerOnly = true).regions
-            .mapNotNull { region ->
-                val card = region.bestCard?.takeIf { it.key !in excludedKeys } ?: return@mapNotNull null
-                val bounds = region.bounds ?: return@mapNotNull null
-                LiveCard(
-                    card = card,
-                    centerX = bounds.exactCenterX() / frame.width,
-                    centerY = bounds.exactCenterY() / frame.height,
-                )
-            }
+    ): List<LiveTitle> {
+        val report = analyze(frame, 0, maxCards, newSuits, bannerOnly = true)
+        val cards = report.regions.mapNotNull { region ->
+            val card = region.bestCard?.takeIf { it.key !in excludedKeys } ?: return@mapNotNull null
+            val bounds = region.bounds ?: return@mapNotNull null
+            LiveCard(
+                card = card,
+                centerX = bounds.exactCenterX() / frame.width,
+                centerY = bounds.exactCenterY() / frame.height,
+            )
+        }
+        val items = report.items.map {
+            LiveItem(it.item, it.line.center.x / frame.width, it.line.center.y / frame.height)
+        }
+        return cards + items
+    }
 
     private suspend fun analyze(
         source: Bitmap,
@@ -78,6 +90,7 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
             ?.textBlocks?.flatMap { it.lines }
             ?.filter { it.boundingBox != null }
             .orEmpty()
+        val items = itemFinder.find(lines.mapNotNull { it.toTextLine() })
 
         // Title lines (white text on a red banner) vs everything else (dark rule text on white).
         val titleLines = lines.filter { ScanImageOps.redFraction(upright, it.boundingBox!!) >= RED_FRACTION }
@@ -92,6 +105,8 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
             val candidates = matcher.scoredCandidates(line.text, newSuits).take(3)
             val best = candidates.firstOrNull() ?: continue
             if (best.score < floor) continue
+            // "Lanten" is a misread Lantern, not the German Garten.
+            if (itemFinder.similarity(line.text) >= best.score) continue
             val existing = bestPerCard[best.card.key]
             if (existing == null || best.score > existing.topScore) {
                 val crop = ScanImageOps.cropRect(upright, line.boundingBox!!)
@@ -111,8 +126,13 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
             mode = if (onBanner) "Banner-Text (ML Kit)" else "Ganzes Bild (ML Kit)",
             regionCount = regions.size,
             regions = regions,
+            items = items,
         )
     }
+
+    private fun Text.Line.toTextLine(): TextLine? = cornerPoints
+        ?.takeIf { it.size == 4 }
+        ?.let { points -> TextLine(text, points.map { TextPoint(it.x.toFloat(), it.y.toFloat()) }) }
 
     private suspend fun processOrNull(bitmap: Bitmap): Text? =
         suspendCancellableCoroutine { cont ->

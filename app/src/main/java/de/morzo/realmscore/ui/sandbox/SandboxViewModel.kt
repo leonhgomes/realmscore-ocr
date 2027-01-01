@@ -12,6 +12,7 @@ import de.morzo.realmscore.domain.scoring.joker.JokerTargets
 import de.morzo.realmscore.domain.model.CardDefinition
 import de.morzo.realmscore.domain.model.CursedItem
 import de.morzo.realmscore.domain.model.Suit
+import de.morzo.realmscore.domain.model.totalPoints
 import de.morzo.realmscore.domain.model.FavoriteCard
 import de.morzo.realmscore.domain.model.SandboxFavorite
 import de.morzo.realmscore.domain.repository.GameRepository
@@ -124,7 +125,7 @@ data class SandboxUiState(
     /** Cards plus cursed items. */
     val score: Int get() = (scoringResult?.totalScore ?: 0) + cursedPoints
 
-    val cursedPoints: Int get() = cursedItems.sumOf { it.pointsFor(playerCount) }
+    val cursedPoints: Int get() = cursedItems.totalPoints(playerCount)
 
     /** The largest discard pile the rules allow; more cards than this point to a leftover pile. */
     val discardMax: Int get() = HandRules.discardMax(newSuits, playerCount)
@@ -419,13 +420,17 @@ class SandboxViewModel(
      * goes. The discard pile stays: the players of a round share it, so their hands can be photographed
      * one after the other.
      * A card the photo missed is added in the empty slot at the end.
+     *
+     * A photo that shows only cursed [items] completes the hand on screen instead.
      */
-    fun setCardsFromScan(cards: List<CardDefinition>) {
+    fun setCardsFromScan(cards: List<CardDefinition>, items: List<CursedItem> = emptyList()) {
         _uiState.update { state ->
+            if (cards.isEmpty()) return@update state.copy(cursedItems = (state.cursedItems + items).distinct())
             SandboxUiState(
                 slots = handSlots(cards),
                 expansionEnabled = state.expansionEnabled,
                 playerCount = state.playerCount,
+                cursedItems = items,
             ).withDiscard(state.discardCards.inEdition(state.expansionEnabled))
                 .pruneStaleSelections().recomputeScore()
         }

@@ -182,10 +182,11 @@ fun RoundCaptureScreen(
                 entryKey = currentId,
                 // Cards already placed in other hands / the Mittelfeld can't appear here too.
                 excludedKeys = state.current.cardsUsedByOthers,
-                onScanComplete = { cards, skipped ->
+                onScanComplete = { result ->
                     // OCR returns cards in detection order (looks random); show them sorted by
                     // localized suit, then card name, so the resulting tokens read consistently.
-                    vm.setCardsFromScan(cards.sortedByLocalizedSuitAndName(context))
+                    vm.setCardsFromScan(result.cards.sortedByLocalizedSuitAndName(context))
+                    val skipped = result.skippedConflicts
                     if (skipped > 0) {
                         scope.launch {
                             snackbarHostState.showSnackbar(String.format(skippedTemplate, skipped))

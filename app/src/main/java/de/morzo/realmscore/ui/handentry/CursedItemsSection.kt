@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.morzo.realmscore.R
 import de.morzo.realmscore.domain.model.CursedItem
+import de.morzo.realmscore.domain.model.totalPoints
 import de.morzo.realmscore.ui.util.currentLocale
 
 /**
@@ -32,7 +33,7 @@ fun CursedItemsSection(
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val total = items.filter { it.key in selectedKeys }.sumOf { it.pointsFor(playerCount) }
+    val total = items.filter { it.key in selectedKeys }.totalPoints(playerCount)
     Surface(modifier = modifier.fillMaxWidth(), tonalElevation = 1.dp) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
@@ -82,11 +83,12 @@ fun CursedItemChips(
     ) {
         items.sortedBy { it.displayName(locale) }.forEach { item ->
             val selected = item.key in selectedKeys
+            val points = item.pointsFor(playerCount, otherItems = (selectedKeys - item.key).size)
             FilterChip(
                 selected = selected,
                 onClick = { onToggle(item.key) },
                 enabled = selected || item.key !in usedByOthers,
-                label = { Text("${item.displayName(locale)} (${signed(item.pointsFor(playerCount))})") },
+                label = { Text("${item.displayName(locale)} (${signed(points)})") },
             )
         }
     }

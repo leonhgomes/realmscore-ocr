@@ -111,7 +111,7 @@ class RoundTableTest {
     }
 
     @Test
-    fun `a cursed item belongs to one player and survives a new photo`() {
+    fun `a cursed item belongs to one player and survives a photo without items`() {
         vm.setCardsFromScan(p(0), cards("king"))
         vm.toggleCursedItem(0, portal.key)
         vm.toggleCursedItem(1, portal.key)
@@ -121,6 +121,32 @@ class RoundTableTest {
         vm.toggleCursedItem(0, portal.key)
         vm.toggleCursedItem(1, portal.key)
         assertEquals(listOf(portal), state.players[1].cursedItems)
+    }
+
+    @Test
+    fun `the items in a hand photo count for that player`() {
+        vm.setCardsFromScan(p(0), cards("king"), listOf(portal))
+        assertEquals(state.players[0].result!!.totalScore - 20, score(0))
+        vm.setCardsFromScan(p(0), cards("king"), listOf(spyglass))
+        assertEquals("a new photo replaces them", listOf(spyglass), state.players[0].cursedItems)
+        vm.setCardsFromScan(p(0), emptyList(), listOf(portal))
+        assertEquals("a photo of items only adds them", listOf(spyglass, portal), state.players[0].cursedItems)
+        assertEquals(cards("king"), state.players[0].cards)
+    }
+
+    @Test
+    fun `a photographed item leaves the player who had it`() {
+        vm.toggleCursedItem(0, portal.key)
+        assertEquals(listOf(portal to 0), vm.setCardsFromScan(p(1), cards("king"), listOf(portal, spyglass)))
+        assertTrue(state.players[0].cursedItems.isEmpty())
+        assertEquals(listOf(portal, spyglass), state.players[1].cursedItems)
+        assertTrue(vm.setCardsFromScan(p(1), cards("king"), listOf(portal)).isEmpty())
+    }
+
+    @Test
+    fun `items in a discard photo are ignored`() {
+        vm.setCardsFromScan(Seat.Discard, cards("king"), listOf(portal))
+        assertTrue(state.players.all { it.cursedItems.isEmpty() })
     }
 
     @Test

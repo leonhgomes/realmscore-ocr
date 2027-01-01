@@ -329,6 +329,9 @@ fun ScanDebugScreen(
                         "Modus: ${report.mode}",
                         style = MaterialTheme.typography.titleSmall,
                     )
+                    if (report.items.isNotEmpty()) {
+                        Text("Gegenstände: " + report.items.joinToString { "${it.item.nameEn} (\"${it.line.text}\")" })
+                    }
                 }
                 if (report.stages.isNotEmpty()) {
                     item {

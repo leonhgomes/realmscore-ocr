@@ -25,25 +25,37 @@ class ScanDebugViewModel(private val scanner: CardScanner) : ViewModel() {
     val uiState: StateFlow<ScanDebugUiState> = _uiState.asStateFlow()
 
     // Remember the last input so a tuning-slider change can re-run the pipeline on the same image.
-    private var last: Triple<Bitmap, Int, Int>? = null
+    private var last: Input? = null
 
-    fun analyze(bitmap: Bitmap, rotationDegrees: Int, maxCards: Int) {
-        last = Triple(bitmap, rotationDegrees, maxCards)
-        _uiState.update { it.copy(isProcessing = true, report = null, sourcePreview = bitmap) }
+    private data class Input(
+        val bitmap: Bitmap,
+        val rotationDegrees: Int,
+        val maxCards: Int,
+        val newSuits: Boolean,
+    )
+
+    fun analyze(bitmap: Bitmap, rotationDegrees: Int, maxCards: Int, newSuits: Boolean) =
+        analyze(Input(bitmap, rotationDegrees, maxCards, newSuits))
+
+    private fun analyze(input: Input) {
+        last = input
+        _uiState.update { it.copy(isProcessing = true, report = null, sourcePreview = input.bitmap) }
         viewModelScope.launch {
-            val report = scanner.recognizeDetailed(bitmap, rotationDegrees, maxCards)
+            val report = scanner.recognizeDetailed(
+                input.bitmap, input.rotationDegrees, input.maxCards, input.newSuits,
+            )
             _uiState.update { it.copy(isProcessing = false, report = report) }
         }
     }
 
     /** Re-run on the last image (after a tuning knob in [ScanImageOps] changed). No-op if none yet. */
     fun reanalyze() {
-        last?.let { analyze(it.first, it.second, it.third) }
+        last?.let { analyze(it) }
     }
 
-    /** Re-run the last image with a new card count (changes the 1- vs 2-column fan layout). */
-    fun reanalyze(maxCards: Int) {
-        last?.let { analyze(it.first, it.second, maxCards) }
+    /** Re-run the last image with a new card count (1- vs 2-column fan layout) and card pool. */
+    fun reanalyze(maxCards: Int, newSuits: Boolean) {
+        last?.let { analyze(it.copy(maxCards = maxCards, newSuits = newSuits)) }
     }
 
     class Factory(private val scanner: CardScanner) : ViewModelProvider.Factory {

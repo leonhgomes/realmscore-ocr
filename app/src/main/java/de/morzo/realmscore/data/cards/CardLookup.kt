@@ -50,7 +50,7 @@ class CardLookup(private val openAsset: (path: String) -> InputStream) {
     /** The card pool of a game: the base game, or — with the expansion's new suits — the merged 70-card pool. */
     fun cardsFor(newSuits: Boolean): List<CardDefinition> = if (newSuits) newSuitsCards else baseCards
 
-    /** Base + expansion cards, for lookups that must know every card (e.g. OCR name matching). */
+    /** Base + expansion cards, for callers that must know every card of both pools. */
     fun getEveryCard(): List<CardDefinition> = byKey.values.toList()
 
     fun getByKey(key: String): CardDefinition? = byKey[key]

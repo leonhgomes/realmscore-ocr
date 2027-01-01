@@ -175,7 +175,10 @@ fun RoundCaptureScreen(
             CameraScanScreen(
                 modifier = Modifier.padding(padding),
                 scanner = container.cardScanner,
-                maxCards = state.current.requiredSlotCount,
+                // With the new suits a Genie or Leprechaun hand holds one card more than required, and
+                // the Mittelfeld may overflow: cap at the slots, or the surplus card is lost silently.
+                maxCards = with(state.current) { if (newSuits) maxCardCount else requiredSlotCount },
+                newSuits = state.current.newSuits,
                 entryKey = currentId,
                 // Cards already placed in other hands / the Mittelfeld can't appear here too.
                 excludedKeys = state.current.cardsUsedByOthers,

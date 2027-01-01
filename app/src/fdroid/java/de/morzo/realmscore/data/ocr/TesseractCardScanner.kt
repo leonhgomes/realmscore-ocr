@@ -26,15 +26,17 @@ class TesseractCardScanner(
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
+        newSuits: Boolean,
         excludedKeys: Set<String>,
     ): ScanResult =
-        analyze(source, rotationDegrees, maxCards, trace = null).regions.distinctBestCards(excludedKeys)
+        analyze(source, rotationDegrees, maxCards, newSuits, trace = null).regions.distinctBestCards(excludedKeys)
 
     override suspend fun recognizeDetailed(
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
-    ): ScanReport = analyze(source, rotationDegrees, maxCards, trace = mutableListOf())
+        newSuits: Boolean,
+    ): ScanReport = analyze(source, rotationDegrees, maxCards, newSuits, trace = mutableListOf())
 
     /**
      * Runs the fan pipeline. When [trace] is non-null (debug screen) every intermediate image is
@@ -44,6 +46,7 @@ class TesseractCardScanner(
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
+        newSuits: Boolean,
         trace: MutableList<ScanStage>?,
     ): ScanReport = withContext(Dispatchers.Default) {
         val upright = ScanImageOps.rotate(source, rotationDegrees)
@@ -65,12 +68,12 @@ class TesseractCardScanner(
 
         if (banners.isEmpty()) {
             // No red banner anywhere (glare/washed-out red): fall back to the whole-image name band.
-            val region = fallbackRegion(upright, Rect(0, 0, upright.width, upright.height), trace)
+            val region = fallbackRegion(upright, Rect(0, 0, upright.width, upright.height), newSuits, trace)
             return@withContext ScanReport("Fächer · kein Banner", 1, listOf(region), trace.orEmpty())
         }
 
         val regions = banners.mapIndexed { i, rect ->
-            bannerRegion(upright, rect, "Karte ${i + 1}/${banners.size}", trace)
+            bannerRegion(upright, rect, "Karte ${i + 1}/${banners.size}", newSuits, trace)
         }
         ScanReport(
             mode = "Fächer · ${regions.size} Banner",
@@ -84,6 +87,7 @@ class TesseractCardScanner(
         bitmap: Bitmap,
         rect: Rect,
         cardLabel: String,
+        newSuits: Boolean,
         trace: MutableList<ScanStage>?,
     ): ScanRegion {
         // Crop the red blob, then tighten vertically to the white title line (drops the card's white
@@ -116,18 +120,24 @@ class TesseractCardScanner(
         trace?.add(ScanStage("$cardLabel · Binarisiert → Tesseract", processed, "${processed.width}×${processed.height}px"))
         val line = tesseract.recognizeLine(processed)
         val text = line?.text.orEmpty()
-        return ScanRegion("Banner (rot)", processed, text, line?.confidence ?: 0, matcher.scoredCandidates(text).take(3))
+        return ScanRegion("Banner (rot)", processed, text, line?.confidence ?: 0, matcher.scoredCandidates(text, newSuits).take(3))
     }
 
     /** No banner: try the top name band, then the bottom; keep the better. */
-    private suspend fun fallbackRegion(bitmap: Bitmap, rect: Rect, trace: MutableList<ScanStage>?): ScanRegion {
-        val top = band(bitmap, rect, fromBottom = false, trace)
+    private suspend fun fallbackRegion(bitmap: Bitmap, rect: Rect, newSuits: Boolean, trace: MutableList<ScanStage>?): ScanRegion {
+        val top = band(bitmap, rect, fromBottom = false, newSuits, trace)
         if (top.topScore >= STRONG_MATCH) return top
-        val bottom = band(bitmap, rect, fromBottom = true, trace)
+        val bottom = band(bitmap, rect, fromBottom = true, newSuits, trace)
         return if (bottom.topScore > top.topScore) bottom else top
     }
 
-    private suspend fun band(bitmap: Bitmap, rect: Rect, fromBottom: Boolean, trace: MutableList<ScanStage>?): ScanRegion {
+    private suspend fun band(
+        bitmap: Bitmap,
+        rect: Rect,
+        fromBottom: Boolean,
+        newSuits: Boolean,
+        trace: MutableList<ScanStage>?,
+    ): ScanRegion {
         val processed = ScanImageOps.preprocessForOcr(ScanImageOps.cropNameBand(bitmap, rect, fromBottom))
         trace?.add(ScanStage("Namensband ${if (fromBottom) "unten" else "oben"}", processed, "${processed.width}×${processed.height}px"))
         val line = tesseract.recognizeLine(processed)
@@ -137,7 +147,7 @@ class TesseractCardScanner(
             crop = processed,
             ocrText = text,
             confidence = line?.confidence ?: 0,
-            candidates = matcher.scoredCandidates(text).take(3),
+            candidates = matcher.scoredCandidates(text, newSuits).take(3),
         )
     }
 

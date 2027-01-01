@@ -34,20 +34,23 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
+        newSuits: Boolean,
         excludedKeys: Set<String>,
     ): ScanResult =
-        analyze(source, rotationDegrees, maxCards).regions.distinctBestCards(excludedKeys)
+        analyze(source, rotationDegrees, maxCards, newSuits).regions.distinctBestCards(excludedKeys)
 
     override suspend fun recognizeDetailed(
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
-    ): ScanReport = analyze(source, rotationDegrees, maxCards)
+        newSuits: Boolean,
+    ): ScanReport = analyze(source, rotationDegrees, maxCards, newSuits)
 
     private suspend fun analyze(
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
+        newSuits: Boolean,
     ): ScanReport = withContext(Dispatchers.Default) {
         val upright = ScanImageOps.rotate(source, rotationDegrees)
         val lines = processOrNull(upright)
@@ -65,7 +68,7 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
 
         val bestPerCard = LinkedHashMap<String, ScanRegion>()
         for (line in source0) {
-            val candidates = matcher.scoredCandidates(line.text).take(3)
+            val candidates = matcher.scoredCandidates(line.text, newSuits).take(3)
             val best = candidates.firstOrNull() ?: continue
             if (best.score < floor) continue
             val existing = bestPerCard[best.card.key]

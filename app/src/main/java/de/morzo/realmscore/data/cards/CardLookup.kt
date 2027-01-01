@@ -7,12 +7,16 @@ import de.morzo.realmscore.domain.model.Suit
 import de.morzo.realmscore.domain.scoring.joker.JokerTargets
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.InputStream
 
-class CardLookup(private val context: Context) {
+/** [openAsset] opens a file by its path below `assets/`; unit tests pass their own to run without Android. */
+class CardLookup(private val openAsset: (path: String) -> InputStream) {
+
+    constructor(context: Context) : this({ path -> context.assets.open(path) })
 
     /** Base game (53 cards), sorted. */
     private val baseCards: List<CardDefinition> by lazy {
-        loadFromAssets(ASSET_PATH, ASSET_PATH_EN).map { it.first }.sortedForPicker()
+        loadFromAssets(ASSET_PATH, ASSET_PATH_EN, ASSET_PATH_PT).map { it.first }.sortedForPicker()
     }
 
     /**
@@ -20,7 +24,7 @@ class CardLookup(private val context: Context) {
      * with the base-game key it replaces (null for genuinely new cards).
      */
     private val expansionEntries: List<Pair<CardDefinition, String?>> by lazy {
-        loadFromAssets(EXPANSION_ASSET_PATH, EXPANSION_ASSET_PATH_EN)
+        loadFromAssets(EXPANSION_ASSET_PATH, EXPANSION_ASSET_PATH_EN, EXPANSION_ASSET_PATH_PT)
     }
 
     /** Pool for a game with the new suits: base minus the replaced cards plus the expansion, sorted after merging. */
@@ -95,13 +99,21 @@ class CardLookup(private val context: Context) {
         return if (discardScanned) eligible.filter { it.key in discardKeys } else eligible
     }
 
-    private fun loadFromAssets(path: String, pathEn: String): List<Pair<CardDefinition, String?>> {
-        val raw = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val file = json.decodeFromString<CardDataFile>(raw)
+    private fun loadFromAssets(
+        path: String,
+        pathEn: String,
+        pathPt: String,
+    ): List<Pair<CardDefinition, String?>> {
+        val file = json.decodeFromString<CardDataFile>(readAsset(path))
         val overrides = loadEnOverrides(pathEn)
+        val namesPt = loadPtNames(pathPt)
         return file.cards.map { dto ->
             val override = overrides[dto.key]
-            dto.toDomain(nameEn = override?.nameEn, ruleTextEn = override?.ruleTextEn) to dto.replaces
+            dto.toDomain(
+                nameEn = override?.nameEn,
+                ruleTextEn = override?.ruleTextEn,
+                namePt = namesPt[dto.key],
+            ) to dto.replaces
         }
     }
 
@@ -116,15 +128,29 @@ class CardLookup(private val context: Context) {
      * tolerated: cards then simply fall back to their German text.
      */
     private fun loadEnOverrides(path: String): Map<String, CardEnOverrideDto> = runCatching {
-        val raw = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        json.decodeFromString<CardEnDataFile>(raw).cards.associateBy { it.key }
+        json.decodeFromString<CardEnDataFile>(readAsset(path)).cards.associateBy { it.key }
     }.getOrDefault(emptyMap())
+
+    /**
+     * Loads an optional Brazilian Portuguese name file, key to name. Like the English one it may be
+     * missing. Blank names count as absent, so a half-filled file never matches an empty string.
+     */
+    private fun loadPtNames(path: String): Map<String, String> = runCatching {
+        json.decodeFromString<CardPtDataFile>(readAsset(path)).cards
+            .filter { it.namePt.isNotBlank() }
+            .associate { it.key to it.namePt.trim() }
+    }.getOrDefault(emptyMap())
+
+    private fun readAsset(path: String): String =
+        openAsset(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
     companion object {
         private const val ASSET_PATH = "cards/base_game.json"
         private const val ASSET_PATH_EN = "cards/base_game_en.json"
+        private const val ASSET_PATH_PT = "cards/base_game_pt.json"
         private const val EXPANSION_ASSET_PATH = "cards/expansion_cursed_hoard.json"
         private const val EXPANSION_ASSET_PATH_EN = "cards/expansion_cursed_hoard_en.json"
+        private const val EXPANSION_ASSET_PATH_PT = "cards/expansion_cursed_hoard_pt.json"
         private const val BASE_NECROMANCER_KEY = "necromancer"
         private val json = Json { ignoreUnknownKeys = true }
     }
@@ -148,7 +174,11 @@ private data class CardDto(
     /** Phase 30: base-game card this expansion card replaces in a new-suits game. */
     val replaces: String? = null,
 ) {
-    fun toDomain(nameEn: String? = null, ruleTextEn: String? = null): CardDefinition = CardDefinition(
+    fun toDomain(
+        nameEn: String? = null,
+        ruleTextEn: String? = null,
+        namePt: String? = null,
+    ): CardDefinition = CardDefinition(
         key = key,
         nameDe = nameDe,
         suit = Suit.valueOf(suit),
@@ -158,6 +188,7 @@ private data class CardDto(
         jokerType = jokerType?.let(JokerType::valueOf),
         nameEn = nameEn,
         ruleTextEn = ruleTextEn,
+        namePt = namePt,
     )
 }
 
@@ -172,4 +203,16 @@ private data class CardEnOverrideDto(
     val key: String,
     val nameEn: String,
     val ruleTextEn: String,
+)
+
+@Serializable
+private data class CardPtDataFile(
+    val version: Int = 1,
+    val cards: List<CardPtOverrideDto> = emptyList(),
+)
+
+@Serializable
+private data class CardPtOverrideDto(
+    val key: String,
+    val namePt: String,
 )

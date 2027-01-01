@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "note": "Card names of the Brazilian Portuguese edition, read from the printed cards. Loaded as override on top of base_game.json.",
+  "cards": [
+    {
+      "key": "rangers",
+      "namePt": "Patrulheiros"
+    },
+    {
+      "key": "elven_archers",
+      "namePt": "Arqueiros Elfos"
+    },
+    {
+      "key": "dwarvish_infantry",
+      "namePt": "Infantaria Anã"
+    },
+    {
+      "key": "light_cavalry",
+      "namePt": "Cavalaria Leve"
+    },
+    {
+      "key": "knights",
+      "namePt": "Cavaleiros"
+    },
+    {
+      "key": "protection_rune",
+      "namePt": "Runa de Proteção"
+    },
+    {
+      "key": "world_tree",
+      "namePt": "Árvore do Mundo"
+    },
+    {
+      "key": "book_of_changes",
+      "namePt": "Livro da Transfiguração"
+    },
+    {
+      "key": "shield_of_keth",
+      "namePt": "Escudo de Keth"
+    },
+    {
+      "key": "gem_of_order",
+      "namePt": "Gema da Ordem"
+    },
+    {
+      "key": "warhorse",
+      "namePt": "Cavalo de Guerra"
+    },
+    {
+      "key": "unicorn",
+      "namePt": "Unicórnio"
+    },
+    {
+      "key": "hydra",
+      "namePt": "Hidra"
+    },
+    {
+      "key": "dragon",
+      "namePt": "Dragão"
+    },
+    {
+      "key": "basilisk",
+      "namePt": "Basilisco"
+    },
+    {
+      "key": "candle",
+      "namePt": "Vela"
+    },
+    {
+      "key": "fire_elemental",
+      "namePt": "Elemental do Fogo"
+    },
+    {
+      "key": "forge",
+      "namePt": "Forja"
+    },
+    {
+      "key": "lightning",
+      "namePt": "Relâmpago"
+    },
+    {
+      "key": "wildfire",
+      "namePt": "Incêndio"
+    },
+    {
+      "key": "fountain_of_life",
+      "namePt": "Fonte da Vida"
+    },
+    {
+      "key": "water_elemental",
+      "namePt": "Elemental da Água"
+    },
+    {
+      "key": "island",
+      "namePt": "Ilha"
+    },
+    {
+      "key": "swamp",
+      "namePt": "Pântano"
+    },
+    {
+      "key": "great_flood",
+      "namePt": "Grande Inundação"
+    },
+    {
+      "key": "earth_elemental",
+      "namePt": "Elemental da Terra"
+    },
+    {
+      "key": "cavern",
+      "namePt": "Caverna"
+    },
+    {
+      "key": "forest",
+      "namePt": "Floresta"
+    },
+    {
+      "key": "bell_tower",
+      "namePt": "Torre do Sino"
+    },
+    {
+      "key": "mountain",
+      "namePt": "Montanha"
+    },
+    {
+      "key": "princess",
+      "namePt": "Princesa"
+    },
+    {
+      "key": "warlord",
+      "namePt": "Líder Militar"
+    },
+    {
+      "key": "king",
+      "namePt": "Rei"
+    },
+    {
+      "key": "queen",
+      "namePt": "Rainha"
+    },
+    {
+      "key": "empress",
+      "namePt": "Imperatriz"
+    },
+    {
+      "key": "magic_wand",
+      "namePt": "Varinha Mágica"
+    },
+    {
+      "key": "elven_longbow",
+      "namePt": "Arco Longo Élfico"
+    },
+    {
+      "key": "sword_of_keth",
+      "namePt": "Espada de Keth"
+    },
+    {
+      "key": "warship",
+      "namePt": "Navio de Guerra"
+    },
+    {
+      "key": "war_dirigible",
+      "namePt": "Dirigível de Guerra"
+    },
+    {
+      "key": "air_elemental",
+      "namePt": "Elemental do Ar"
+    },
+    {
+      "key": "rainstorm",
+      "namePt": "Tempestade"
+    },
+    {
+      "key": "whirlwind",
+      "namePt": "Furacão"
+    },
+    {
+      "key": "smoke",
+      "namePt": "Fumaça"
+    },
+    {
+      "key": "blizzard",
+      "namePt": "Nevasca"
+    },
+    {
+      "key": "shapeshifter",
+      "namePt": "Metamorfo"
+    },
+    {
+      "key": "mirage",
+      "namePt": "Miragem"
+    },
+    {
+      "key": "doppelganger",
+      "namePt": "Doppelgänger"
+    },
+    {
+      "key": "necromancer",
+      "namePt": "Necromante"
+    },
+    {
+      "key": "enchantress",
+      "namePt": "Feiticeira"
+    },
+    {
+      "key": "collector",
+      "namePt": "Colecionador"
+    },
+    {
+      "key": "beastmaster",
+      "namePt": "Mestre dos Animais"
+    },
+    {
+      "key": "warlock",
+      "namePt": "Lorde dos Bruxos"
+    }
+  ]
+}

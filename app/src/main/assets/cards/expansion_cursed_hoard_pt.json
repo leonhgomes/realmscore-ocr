@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "note": "Brazilian Portuguese names for expansion_cursed_hoard.json, read from the translation labels stuck on the English cards.",
+  "cards": [
+    {
+      "key": "expansion_death_knight",
+      "namePt": "Cavaleiro da Morte"
+    },
+    {
+      "key": "expansion_lich",
+      "namePt": "Lich"
+    },
+    {
+      "key": "expansion_ghost",
+      "namePt": "Espectro"
+    },
+    {
+      "key": "expansion_ghoul",
+      "namePt": "Carniçal"
+    },
+    {
+      "key": "expansion_dark_queen",
+      "namePt": "Rainha Sombria"
+    },
+    {
+      "key": "expansion_demon",
+      "namePt": "Demônio"
+    },
+    {
+      "key": "expansion_leprechaun",
+      "namePt": "Leprechaun"
+    },
+    {
+      "key": "expansion_angel",
+      "namePt": "Anjo"
+    },
+    {
+      "key": "expansion_judge",
+      "namePt": "Juiz"
+    },
+    {
+      "key": "expansion_genie",
+      "namePt": "Gênio"
+    },
+    {
+      "key": "expansion_garden",
+      "namePt": "Jardim"
+    },
+    {
+      "key": "expansion_chapel",
+      "namePt": "Capela"
+    },
+    {
+      "key": "expansion_crypt",
+      "namePt": "Cripta"
+    },
+    {
+      "key": "expansion_castle",
+      "namePt": "Castelo"
+    },
+    {
+      "key": "expansion_dungeon",
+      "namePt": "Masmorra"
+    },
+    {
+      "key": "expansion_mirage",
+      "namePt": "Miragem"
+    },
+    {
+      "key": "expansion_shapeshifter",
+      "namePt": "Metamorfo"
+    },
+    {
+      "key": "expansion_world_tree",
+      "namePt": "Árvore do Mundo"
+    },
+    {
+      "key": "expansion_necromancer",
+      "namePt": "Necromante"
+    },
+    {
+      "key": "expansion_rangers",
+      "namePt": "Patrulheiros"
+    },
+    {
+      "key": "expansion_great_flood",
+      "namePt": "Grande Inundação"
+    },
+    {
+      "key": "expansion_fountain_of_life",
+      "namePt": "Fonte da Vida"
+    },
+    {
+      "key": "expansion_bell_tower",
+      "namePt": "Torre do Sino"
+    }
+  ]
+}

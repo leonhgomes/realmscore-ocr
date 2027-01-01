@@ -3,11 +3,13 @@
   "cards": [
     {
       "key": "jester",
-      "namePt": "Bobo da Corte"
+      "namePt": "Bobo da Corte",
+      "ruleTextPt": "Bônus: +3 para cada outra carta com um valor de força básica ímpar OU +50 se todas as cartas de sua mão tiverem valores de força básica ímpares."
     },
     {
       "key": "phoenix",
-      "namePt": "Fênix"
+      "namePt": "Fênix",
+      "ruleTextPt": "Bônus: Também conta como uma carta de Chama e de Clima. Penalidade: ANULADA com qualquer carta de Inundação. Se esta carta for ANULADA por qualquer motivo, sua força básica é reduzida a 0, mas ela mantém seus tipos."
     }
   ]
 }

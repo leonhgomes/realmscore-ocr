@@ -464,6 +464,7 @@ private fun LanguageRadioGroup(
         AppLanguage.SYSTEM to R.string.settings_language_system,
         AppLanguage.GERMAN to R.string.settings_language_german,
         AppLanguage.ENGLISH to R.string.settings_language_english,
+        AppLanguage.PORTUGUESE to R.string.settings_language_portuguese,
     )
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -611,6 +612,16 @@ private fun AboutSection() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Only filled in for languages in which the expansion terms are not official.
+            val translationNote = stringResource(R.string.about_translation_note)
+            if (translationNote.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = translationNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

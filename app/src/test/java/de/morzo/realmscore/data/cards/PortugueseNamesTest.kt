@@ -2,10 +2,13 @@ package de.morzo.realmscore.data.cards
 
 import de.morzo.realmscore.data.ocr.CardNameMatcher
 import de.morzo.realmscore.data.ocr.StringDistance
+import de.morzo.realmscore.domain.model.displayName
+import de.morzo.realmscore.domain.model.displayRuleText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Locale
 
 /** Checks the shipped `*_pt.json` files: every card is named, and no two cards of one game share a name. */
 class PortugueseNamesTest {
@@ -18,6 +21,27 @@ class PortugueseNamesTest {
     fun `every card has a Portuguese name`() {
         assertEquals(78, lookup.getEveryCard().size)
         assertEquals(emptyList<String>(), lookup.getEveryCard().filter { it.namePt == null }.map { it.key })
+    }
+
+    @Test
+    fun `Portuguese shows the Portuguese name and rule text of every card`() {
+        val pt = Locale.forLanguageTag("pt-BR")
+        for (card in lookup.getEveryCard()) {
+            assertEquals(card.key, card.namePt, card.displayName(pt))
+            assertTrue(card.key, !card.ruleTextPt.isNullOrBlank())
+            assertEquals(card.key, card.ruleTextPt, card.displayRuleText(pt))
+        }
+        val dragon = lookup.getByKey("dragon")!!
+        assertEquals("Dragon", dragon.displayName(Locale.ENGLISH))
+        assertEquals("Drache", dragon.displayName(Locale.GERMAN))
+    }
+
+    @Test
+    fun `search finds Portuguese names with and without accents`() {
+        for (query in listOf("Dragão", "dragao", " DRAG")) {
+            assertTrue(query, lookup.search(query).any { it.key == "dragon" })
+        }
+        assertEquals(listOf("queen"), lookup.search("rainha").map { it.key })
     }
 
     /**

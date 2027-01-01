@@ -68,7 +68,7 @@ In *Fantasy Realms*, each player forms a hand of seven cards that influence one 
 
 ### Language and data
 
-- The app is available in German and English; the language can be chosen in the settings.
+- The app is available in German, English and Brazilian Portuguese; the language can be chosen in the settings.
 - All data can be backed up to a file and imported again, including on another device.
 - No data is sent to any server; the app needs no internet connection, no account, and contains no ads or trackers.
 

@@ -4,95 +4,118 @@
   "cards": [
     {
       "key": "expansion_death_knight",
-      "namePt": "Cavaleiro da Morte"
+      "namePt": "Cavaleiro da Morte",
+      "ruleTextPt": "Bônus: +7 para cada Arma e Exército na área de descarte."
     },
     {
       "key": "expansion_lich",
-      "namePt": "Lich"
+      "namePt": "Lich",
+      "ruleTextPt": "Bônus: +10 para o Necromante e para cada outro Morto-vivo. Mortos-vivos não podem ser ANULADOS."
     },
     {
       "key": "expansion_ghost",
-      "namePt": "Espectro"
+      "namePt": "Espectro",
+      "ruleTextPt": "Bônus: +6 para cada carta de Mago, Artefato ou Forasteiros na área de descarte."
     },
     {
       "key": "expansion_ghoul",
-      "namePt": "Carniçal"
+      "namePt": "Carniçal",
+      "ruleTextPt": "Bônus: +4 para cada Mago, Líder, Exército, Animal e Morto-vivo na área de descarte."
     },
     {
       "key": "expansion_dark_queen",
-      "namePt": "Rainha Sombria"
+      "namePt": "Rainha Sombria",
+      "ruleTextPt": "Bônus: +5 para cada Terreno, Inundação, Chama, Clima e Unicórnio na área de descarte."
     },
     {
       "key": "expansion_demon",
-      "namePt": "Demônio"
+      "namePt": "Demônio",
+      "ruleTextPt": "Penalidade: Para cada carta que não seja de Forasteiros: se essa for a única carta que você possui daquele tipo, ela será ANULADA. Isso acontece antes de qualquer outra ANULAÇÃO."
     },
     {
       "key": "expansion_leprechaun",
-      "namePt": "Leprechaun"
+      "namePt": "Leprechaun",
+      "ruleTextPt": "Bônus: Compre a carta do topo do baralho ao final do jogo e adicione-a à sua mão. (Resolve-se antes do Gênio.)"
     },
     {
       "key": "expansion_angel",
-      "namePt": "Anjo"
+      "namePt": "Anjo",
+      "ruleTextPt": "Bônus: Impede que outra carta seja ANULADA. Esta carta nunca pode ser ANULADA."
     },
     {
       "key": "expansion_judge",
-      "namePt": "Juiz"
+      "namePt": "Juiz",
+      "ruleTextPt": "Bônus: +10 para cada carta que contenha uma PENALIDADE que não tenha sido REMOVIDA."
     },
     {
       "key": "expansion_genie",
-      "namePt": "Gênio"
+      "namePt": "Gênio",
+      "ruleTextPt": "Bônus: +10 por cada outro jogador. Ao final do jogo, procure no baralho de compra e coloque uma carta na sua mão. (Resolve-se depois do Leprechaun.)"
     },
     {
       "key": "expansion_garden",
-      "namePt": "Jardim"
+      "namePt": "Jardim",
+      "ruleTextPt": "Bônus: +11 para cada Líder e Animal. Penalidade: ANULADO por qualquer Morto-vivo, Necromante ou Demônio."
     },
     {
       "key": "expansion_chapel",
-      "namePt": "Capela"
+      "namePt": "Capela",
+      "ruleTextPt": "Bônus: +40 se você tiver exatamente duas cartas entre os seguintes tipos: Líder, Mago, Forasteiros e Morto-vivo."
     },
     {
       "key": "expansion_crypt",
-      "namePt": "Cripta"
+      "namePt": "Cripta",
+      "ruleTextPt": "Bônus: Soma a força básica de todos os Mortos-vivos. Penalidade: ANULA todos os Líderes."
     },
     {
       "key": "expansion_castle",
-      "namePt": "Castelo"
+      "namePt": "Castelo",
+      "ruleTextPt": "Bônus: +10 para o primeiro Líder, o primeiro Exército, o primeiro Terreno e a primeira outra Construção. +5 para cada Construção adicional."
     },
     {
       "key": "expansion_dungeon",
-      "namePt": "Masmorra"
+      "namePt": "Masmorra",
+      "ruleTextPt": "Bônus: +10 para cada primeiro Morto-vivo, Animal e Artefato. +5 para cada carta adicional de qualquer um desses tipos e para Necromante, Lorde dos Bruxos e Demônio."
     },
     {
       "key": "expansion_mirage",
-      "namePt": "Miragem"
+      "namePt": "Miragem",
+      "ruleTextPt": "Pode duplicar o nome e o tipo de qualquer Exército, Construção, Terreno, Clima, Inundação ou Chama em jogo. Não recebe o bônus, a penalidade ou a força básica da carta duplicada."
     },
     {
       "key": "expansion_shapeshifter",
-      "namePt": "Metamorfo"
+      "namePt": "Metamorfo",
+      "ruleTextPt": "Pode duplicar o nome e o tipo de qualquer Artefato, Líder, Mago, Arma, Animal ou Morto-vivo em jogo. Não recebe o bônus, a penalidade ou a força básica da carta duplicada."
     },
     {
       "key": "expansion_world_tree",
-      "namePt": "Árvore do Mundo"
+      "namePt": "Árvore do Mundo",
+      "ruleTextPt": "Bônus: +70 se cada carta não ANULADA for de um tipo diferente."
     },
     {
       "key": "expansion_necromancer",
-      "namePt": "Necromante"
+      "namePt": "Necromante",
+      "ruleTextPt": "Bônus: Ao final do jogo, você pode pegar um Exército, Líder, Mago, Animal ou Morto-vivo da área de descarte e adicioná-lo à sua mão. Mortos-vivos não podem ser ANULADOS."
     },
     {
       "key": "expansion_rangers",
-      "namePt": "Patrulheiros"
+      "namePt": "Patrulheiros",
+      "ruleTextPt": "Bônus: +10 para cada Terreno e Construção. REMOVE a palavra Exército de todas as PENALIDADES."
     },
     {
       "key": "expansion_great_flood",
-      "namePt": "Grande Inundação"
+      "namePt": "Grande Inundação",
+      "ruleTextPt": "Penalidade: ANULA todos os Exércitos, todas as Construções, todos os Terrenos exceto Montanha, e todas as Chamas exceto Relâmpago."
     },
     {
       "key": "expansion_fountain_of_life",
-      "namePt": "Fonte da Vida"
+      "namePt": "Fonte da Vida",
+      "ruleTextPt": "Bônus: Some à força básica desta carta a força básica de qualquer Construção, Arma, Inundação, Chama, Terreno ou Clima que esteja na sua mão."
     },
     {
       "key": "expansion_bell_tower",
-      "namePt": "Torre do Sino"
+      "namePt": "Torre do Sino",
+      "ruleTextPt": "Bônus: +15 com qualquer Mago ou Morto-vivo."
     }
   ]
 }

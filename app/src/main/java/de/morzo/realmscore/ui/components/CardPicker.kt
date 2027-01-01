@@ -53,8 +53,10 @@ import androidx.compose.ui.window.DialogProperties
 import de.morzo.realmscore.R
 import de.morzo.realmscore.domain.model.CardDefinition
 import de.morzo.realmscore.domain.model.Suit
+import de.morzo.realmscore.domain.model.matchesNameQuery
 import de.morzo.realmscore.ui.util.displayName
 import de.morzo.realmscore.ui.util.sortedByLocalizedLabel
+import de.morzo.realmscore.ui.util.sortedByLocalizedSuitAndName
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -174,32 +176,20 @@ fun CardPickerContent(
             .filter { suit -> allCards.any { it.suit == suit && it.key !in excludedKeys } }
             .sortedByLocalizedLabel(context)
     }
-    // Rank used to group the card list by the same localized suit order.
-    val suitRank = remember(context) {
-        Suit.entries.sortedByLocalizedLabel(context)
-            .withIndex().associate { (index, suit) -> suit to index }
-    }
     // A previously selected suit may no longer be offered after the card set changes → treat as "Alle".
     val effectiveSuit = selectedSuit?.takeIf { it in availableSuits }
 
     // When the search field is hidden the query must not silently keep filtering the list.
     val effectiveQuery = if (showSearch) query else ""
 
-    val filtered = remember(effectiveQuery, effectiveSuit, allCards, excludedKeys, suitRank) {
-        val normalizedQuery = effectiveQuery.trim().lowercase()
+    val filtered = remember(effectiveQuery, effectiveSuit, allCards, excludedKeys, context) {
         allCards
             .asSequence()
             .filter { it.key !in excludedKeys }
             .filter { effectiveSuit == null || it.suit == effectiveSuit }
-            .filter {
-                normalizedQuery.isEmpty() ||
-                    it.nameDe.lowercase().contains(normalizedQuery) ||
-                    it.nameEn?.lowercase()?.contains(normalizedQuery) == true
-            }
+            .filter { it.matchesNameQuery(effectiveQuery) }
             .toList()
-            // Group by the localized suit order; allCards is already name-sorted within a suit, so
-            // a stable sort on the suit rank keeps that secondary ordering intact.
-            .sortedBy { suitRank[it.suit] ?: Int.MAX_VALUE }
+            .sortedByLocalizedSuitAndName(context)
     }
 
     Column(modifier = modifier) {

@@ -1,218 +1,271 @@
 {
   "version": 1,
-  "note": "Card names of the Brazilian Portuguese edition, read from the printed cards. Loaded as override on top of base_game.json.",
+  "note": "Card names and rule texts of the Brazilian Portuguese edition, read from the printed cards. Loaded as override on top of base_game.json.",
   "cards": [
     {
       "key": "rangers",
-      "namePt": "Patrulheiros"
+      "namePt": "Patrulheiros",
+      "ruleTextPt": "Bônus: +10 para cada Terreno. REMOVE a palavra Exército de todas as Penalidades."
     },
     {
       "key": "elven_archers",
-      "namePt": "Arqueiros Elfos"
+      "namePt": "Arqueiros Elfos",
+      "ruleTextPt": "Bônus: +5 se você não tiver nenhuma carta de Clima."
     },
     {
       "key": "dwarvish_infantry",
-      "namePt": "Infantaria Anã"
+      "namePt": "Infantaria Anã",
+      "ruleTextPt": "Penalidade: -2 para cada outro Exército."
     },
     {
       "key": "light_cavalry",
-      "namePt": "Cavalaria Leve"
+      "namePt": "Cavalaria Leve",
+      "ruleTextPt": "Penalidade: -2 para cada Terreno."
     },
     {
       "key": "knights",
-      "namePt": "Cavaleiros"
+      "namePt": "Cavaleiros",
+      "ruleTextPt": "Penalidade: -8 a menos que você tenha qualquer Líder."
     },
     {
       "key": "protection_rune",
-      "namePt": "Runa de Proteção"
+      "namePt": "Runa de Proteção",
+      "ruleTextPt": "Bônus: REMOVE a Penalidade em todas as cartas."
     },
     {
       "key": "world_tree",
-      "namePt": "Árvore do Mundo"
+      "namePt": "Árvore do Mundo",
+      "ruleTextPt": "Bônus: +50 se cada carta não ANULADA for de um tipo diferente."
     },
     {
       "key": "book_of_changes",
-      "namePt": "Livro da Transfiguração"
+      "namePt": "Livro da Transfiguração",
+      "ruleTextPt": "Bônus: Você pode modificar o tipo de uma outra carta. Seu nome, bônus e penalidades permanecem inalterados."
     },
     {
       "key": "shield_of_keth",
-      "namePt": "Escudo de Keth"
+      "namePt": "Escudo de Keth",
+      "ruleTextPt": "Bônus: +15 com qualquer Líder OU +40 com um Líder e Espada de Keth."
     },
     {
       "key": "gem_of_order",
-      "namePt": "Gema da Ordem"
+      "namePt": "Gema da Ordem",
+      "ruleTextPt": "Bônus: +10 para uma sequência de 3 cartas, +30 para uma sequência de 4 cartas, +60 para uma sequência de 5 cartas, +100 para uma sequência de 6 cartas, +150 para uma sequência de 7 cartas. (Refere-se aos valores de força básica.)"
     },
     {
       "key": "warhorse",
-      "namePt": "Cavalo de Guerra"
+      "namePt": "Cavalo de Guerra",
+      "ruleTextPt": "Bônus: +14 com qualquer Líder ou Mago."
     },
     {
       "key": "unicorn",
-      "namePt": "Unicórnio"
+      "namePt": "Unicórnio",
+      "ruleTextPt": "Bônus: +30 com Princesa OU +15 com Imperatriz, Rainha ou Feiticeira."
     },
     {
       "key": "hydra",
-      "namePt": "Hidra"
+      "namePt": "Hidra",
+      "ruleTextPt": "Bônus: +28 com Pântano."
     },
     {
       "key": "dragon",
-      "namePt": "Dragão"
+      "namePt": "Dragão",
+      "ruleTextPt": "Penalidade: -40 a menos que você tenha qualquer Mago."
     },
     {
       "key": "basilisk",
-      "namePt": "Basilisco"
+      "namePt": "Basilisco",
+      "ruleTextPt": "Penalidade: ANULA todos os Exércitos, Líderes e outros Animais."
     },
     {
       "key": "candle",
-      "namePt": "Vela"
+      "namePt": "Vela",
+      "ruleTextPt": "Bônus: +100 com Livro da Transfiguração, Torre do Sino e qualquer Mago."
     },
     {
       "key": "fire_elemental",
-      "namePt": "Elemental do Fogo"
+      "namePt": "Elemental do Fogo",
+      "ruleTextPt": "Bônus: +15 para cada outra Chama."
     },
     {
       "key": "forge",
-      "namePt": "Forja"
+      "namePt": "Forja",
+      "ruleTextPt": "Bônus: +9 para cada Arma e Artefato."
     },
     {
       "key": "lightning",
-      "namePt": "Relâmpago"
+      "namePt": "Relâmpago",
+      "ruleTextPt": "Bônus: +30 com Tempestade."
     },
     {
       "key": "wildfire",
-      "namePt": "Incêndio"
+      "namePt": "Incêndio",
+      "ruleTextPt": "Penalidade: ANULA todas as cartas, exceto Chamas, Magos, Climas, Armas, Artefatos, Montanha, Grande Inundação, Ilha, Unicórnio e Dragão."
     },
     {
       "key": "fountain_of_life",
-      "namePt": "Fonte da Vida"
+      "namePt": "Fonte da Vida",
+      "ruleTextPt": "Bônus: Some à força básica desta carta a força básica de qualquer Arma, Inundação, Chama, Terreno ou Clima que esteja na sua mão."
     },
     {
       "key": "water_elemental",
-      "namePt": "Elemental da Água"
+      "namePt": "Elemental da Água",
+      "ruleTextPt": "Bônus: +15 para cada outra Inundação."
     },
     {
       "key": "island",
-      "namePt": "Ilha"
+      "namePt": "Ilha",
+      "ruleTextPt": "Bônus: REMOVE a Penalidade em qualquer Inundação ou Chama."
     },
     {
       "key": "swamp",
-      "namePt": "Pântano"
+      "namePt": "Pântano",
+      "ruleTextPt": "Penalidade: -3 para cada Exército e Chama."
     },
     {
       "key": "great_flood",
-      "namePt": "Grande Inundação"
+      "namePt": "Grande Inundação",
+      "ruleTextPt": "Penalidade: ANULA todos os Exércitos, todos os Terrenos exceto Montanha, e todas as Chamas exceto Relâmpago."
     },
     {
       "key": "earth_elemental",
-      "namePt": "Elemental da Terra"
+      "namePt": "Elemental da Terra",
+      "ruleTextPt": "Bônus: +15 para cada outro Terreno."
     },
     {
       "key": "cavern",
-      "namePt": "Caverna"
+      "namePt": "Caverna",
+      "ruleTextPt": "Bônus: +25 com Infantaria Anã ou Dragão. REMOVE a Penalidade em todos os Climas."
     },
     {
       "key": "forest",
-      "namePt": "Floresta"
+      "namePt": "Floresta",
+      "ruleTextPt": "Bônus: +12 para cada Animal e Arqueiros Elfos."
     },
     {
       "key": "bell_tower",
-      "namePt": "Torre do Sino"
+      "namePt": "Torre do Sino",
+      "ruleTextPt": "Bônus: +15 com qualquer Mago."
     },
     {
       "key": "mountain",
-      "namePt": "Montanha"
+      "namePt": "Montanha",
+      "ruleTextPt": "Bônus: +50 com Fumaça e Incêndio. REMOVE a Penalidade em todas as Inundações."
     },
     {
       "key": "princess",
-      "namePt": "Princesa"
+      "namePt": "Princesa",
+      "ruleTextPt": "Bônus: +8 para cada Exército, Mago e outro Líder."
     },
     {
       "key": "warlord",
-      "namePt": "Líder Militar"
+      "namePt": "Líder Militar",
+      "ruleTextPt": "Bônus: A soma da força básica de todos os Exércitos."
     },
     {
       "key": "king",
-      "namePt": "Rei"
+      "namePt": "Rei",
+      "ruleTextPt": "Bônus: +5 para cada Exército OU +20 para cada Exército se você também tiver a Rainha."
     },
     {
       "key": "queen",
-      "namePt": "Rainha"
+      "namePt": "Rainha",
+      "ruleTextPt": "Bônus: +5 para cada Exército OU +20 para cada Exército se você também tiver o Rei."
     },
     {
       "key": "empress",
-      "namePt": "Imperatriz"
+      "namePt": "Imperatriz",
+      "ruleTextPt": "Bônus: +10 para cada Exército. Penalidade: -5 para cada outro Líder."
     },
     {
       "key": "magic_wand",
-      "namePt": "Varinha Mágica"
+      "namePt": "Varinha Mágica",
+      "ruleTextPt": "Bônus: +25 com qualquer Mago."
     },
     {
       "key": "elven_longbow",
-      "namePt": "Arco Longo Élfico"
+      "namePt": "Arco Longo Élfico",
+      "ruleTextPt": "Bônus: +30 com Arqueiros Elfos, Líder Militar ou Mestre dos Animais."
     },
     {
       "key": "sword_of_keth",
-      "namePt": "Espada de Keth"
+      "namePt": "Espada de Keth",
+      "ruleTextPt": "Bônus: +10 com qualquer Líder OU +40 com um Líder e Escudo de Keth."
     },
     {
       "key": "warship",
-      "namePt": "Navio de Guerra"
+      "namePt": "Navio de Guerra",
+      "ruleTextPt": "Penalidade: ANULADA a menos que você tenha qualquer Inundação. Bônus: REMOVE a palavra Exército de todas as Penalidades de todas as Inundações."
     },
     {
       "key": "war_dirigible",
-      "namePt": "Dirigível de Guerra"
+      "namePt": "Dirigível de Guerra",
+      "ruleTextPt": "Penalidade: ANULADO a menos que você tenha qualquer Exército. ANULADO com qualquer Clima."
     },
     {
       "key": "air_elemental",
-      "namePt": "Elemental do Ar"
+      "namePt": "Elemental do Ar",
+      "ruleTextPt": "Bônus: +15 para cada outro Clima."
     },
     {
       "key": "rainstorm",
-      "namePt": "Tempestade"
+      "namePt": "Tempestade",
+      "ruleTextPt": "Bônus: +10 para cada Inundação. Penalidade: ANULA todas as Chamas, exceto Relâmpago."
     },
     {
       "key": "whirlwind",
-      "namePt": "Furacão"
+      "namePt": "Furacão",
+      "ruleTextPt": "Bônus: +40 com Tempestade e Nevasca ou +40 com Tempestade e Grande Inundação."
     },
     {
       "key": "smoke",
-      "namePt": "Fumaça"
+      "namePt": "Fumaça",
+      "ruleTextPt": "Penalidade: Esta carta é ANULADA, a menos que você tenha pelo menos uma Chama."
     },
     {
       "key": "blizzard",
-      "namePt": "Nevasca"
+      "namePt": "Nevasca",
+      "ruleTextPt": "Penalidade: ANULA todas as Inundações. -5 para cada Exército, Líder, Animal e Chama."
     },
     {
       "key": "shapeshifter",
-      "namePt": "Metamorfo"
+      "namePt": "Metamorfo",
+      "ruleTextPt": "Pode duplicar o nome e o tipo de qualquer Artefato, Líder, Mago, Arma ou Animal em jogo. Não recebe o bônus, a penalidade ou a força básica da carta duplicada."
     },
     {
       "key": "mirage",
-      "namePt": "Miragem"
+      "namePt": "Miragem",
+      "ruleTextPt": "Pode duplicar o nome e o tipo de qualquer Exército, Terreno, Clima, Inundação ou Chama em jogo. Não recebe o bônus, a penalidade ou a força básica da carta duplicada."
     },
     {
       "key": "doppelganger",
-      "namePt": "Doppelgänger"
+      "namePt": "Doppelgänger",
+      "ruleTextPt": "Pode duplicar o nome, a força básica, o tipo e a penalidade, MAS NÃO O BÔNUS, de qualquer outra carta em sua mão."
     },
     {
       "key": "necromancer",
-      "namePt": "Necromante"
+      "namePt": "Necromante",
+      "ruleTextPt": "Bônus: Ao final do jogo, você pode pegar um Exército, Líder, Mago ou Animal da área de descarte e adicioná-lo à sua mão."
     },
     {
       "key": "enchantress",
-      "namePt": "Feiticeira"
+      "namePt": "Feiticeira",
+      "ruleTextPt": "Bônus: +5 para cada Terreno, Clima, Inundação e Chama."
     },
     {
       "key": "collector",
-      "namePt": "Colecionador"
+      "namePt": "Colecionador",
+      "ruleTextPt": "Bônus: +10 se você tiver três cartas diferentes do mesmo tipo, +40 se você tiver quatro cartas diferentes do mesmo tipo, +100 se você tiver cinco cartas diferentes do mesmo tipo."
     },
     {
       "key": "beastmaster",
-      "namePt": "Mestre dos Animais"
+      "namePt": "Mestre dos Animais",
+      "ruleTextPt": "Bônus: +9 para cada Animal. REMOVE a Penalidade em todos os Animais."
     },
     {
       "key": "warlock",
-      "namePt": "Lorde dos Bruxos"
+      "namePt": "Lorde dos Bruxos",
+      "ruleTextPt": "Penalidade: -10 para cada Líder e outro Mago."
     }
   ]
 }

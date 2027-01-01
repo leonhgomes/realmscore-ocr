@@ -5,12 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import de.morzo.realmscore.data.ocr.CardScanner
+import de.morzo.realmscore.data.ocr.LiveCard
+import de.morzo.realmscore.data.ocr.LiveCardTracker
 import de.morzo.realmscore.domain.model.CardDefinition
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class CameraScanUiState(
     val isRecognizing: Boolean = false,
@@ -20,6 +23,8 @@ data class CameraScanUiState(
     val skippedConflicts: Int = 0,
     /** A photo produced no usable cards; the user can retake or switch to manual. */
     val recognitionFailed: Boolean = false,
+    /** Cards the running camera reads right now, steadied over several frames. */
+    val liveCards: List<LiveCard> = emptyList(),
 )
 
 /**
@@ -35,6 +40,36 @@ class CameraScanViewModel(
 
     private val _uiState = MutableStateFlow(CameraScanUiState())
     val uiState: StateFlow<CameraScanUiState> = _uiState.asStateFlow()
+
+    private val tracker = LiveCardTracker()
+    private val readingFrame = AtomicBoolean(false)
+
+    /** False while a frame is being read or a photo is under way; frames arriving then are dropped. */
+    fun wantsFrame(): Boolean =
+        !readingFrame.get() && !_uiState.value.isRecognizing && _uiState.value.result == null
+
+    /** Reads one upright camera frame, already cut to what the preview shows. Called off the main thread. */
+    fun onFrame(frame: Bitmap) {
+        if (!readingFrame.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                val cards = tracker.add(scanner.recognizeFrame(frame, maxCards, newSuits, excludedKeys))
+                _uiState.update {
+                    it.copy(liveCards = cards, recognitionFailed = it.recognitionFailed && cards.isEmpty())
+                }
+            } finally {
+                readingFrame.set(false)
+            }
+        }
+    }
+
+    /** Takes the cards shown over the camera image as the result, without a photo. */
+    fun acceptLive() {
+        _uiState.update {
+            if (it.isRecognizing || it.liveCards.isEmpty()) it
+            else it.copy(result = it.liveCards.map { live -> live.card }, skippedConflicts = 0)
+        }
+    }
 
     fun recognize(bitmap: Bitmap, rotationDegrees: Int) {
         if (_uiState.value.isRecognizing) return

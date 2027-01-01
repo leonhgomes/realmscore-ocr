@@ -439,6 +439,11 @@
     <string name="camera_scan_flash">Blitz</string>
     <string name="camera_scan_recognizing">Karten werden erkannt …</string>
     <string name="camera_scan_hint">Lege die Karten nebeneinander ins Bild und tippe auf Auslösen.</string>
+    <string name="camera_scan_hint_live">Halte die Kamera über die Karten. Stimmen alle Namen, übernimm sie – oder mach ein Foto.</string>
+    <plurals name="camera_scan_use_live">
+        <item quantity="one">%d Karte übernehmen</item>
+        <item quantity="other">%d Karten übernehmen</item>
+    </plurals>
     <string name="camera_scan_hint_fan_single">Lege die Karten überlappend als Fächer (oben→unten) in den Rahmen – jede rote Titelleiste sichtbar – und tippe auf Auslösen.</string>
     <string name="camera_scan_hint_fan_double">Lege die Karten als zwei nebeneinanderliegende Fächer (je oben→unten) in die Rahmen – jede rote Titelleiste sichtbar – und tippe auf Auslösen.</string>
     <string name="camera_scan_low_light">Zu dunkel – mehr Licht oder Blitz aktivieren.</string>

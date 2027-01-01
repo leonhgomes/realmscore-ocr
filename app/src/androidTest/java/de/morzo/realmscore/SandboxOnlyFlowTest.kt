@@ -101,6 +101,19 @@ class SandboxOnlyFlowTest {
         composeRule.onNodeWithText(str(R.string.sandbox_compare_hand)).assertIsDisplayed()
     }
 
+    @Test
+    fun hand_picked_by_hand_reaches_the_points_and_survives_options() {
+        val archers = container.cardLookup.getByKey("elven_archers")!!
+            .displayName(composeRule.activity.resources.configuration.locales[0])
+        composeRule.onAllNodesWithText(str(R.string.sandbox_show_points)).assertCountEquals(0)
+        composeRule.onNodeWithText(archers).performClick()
+        tapIcon(R.string.tab_settings)
+        pressBack()
+        composeRule.onNodeWithText(str(R.string.sandbox_show_points)).performClick()
+        composeRule.onNodeWithText(str(R.string.sandbox_compare_hand)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(archers).onFirst().assertIsDisplayed()
+    }
+
     private fun openCompare() {
         composeRule.onNodeWithText(str(R.string.sandbox_compare_hand)).performClick()
         composeRule.onNodeWithText(str(R.string.multihand_title)).assertIsDisplayed()

@@ -678,6 +678,7 @@ private fun ShowPointsBar(onClick: () -> Unit) {
             onClick = onClick,
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(stringResource(R.string.sandbox_show_points))

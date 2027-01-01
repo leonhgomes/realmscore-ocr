@@ -70,20 +70,6 @@ class SandboxExtrasTest {
     }
 
     @Test
-    fun `the Portal asks for an eighth card in the base game`() {
-        val vm = viewModel()
-        vm.setCursedItemsEnabled(true)
-        assertEquals(8, vm.state.slots.size)
-        vm.setCardsFromScan(baseHand)
-        assertTrue(vm.state.isHandComplete)
-
-        vm.toggleCursedItem(portal.key)
-        assertFalse(vm.state.isHandComplete)
-        vm.setCardInSlot(7, cards("king").single())
-        assertTrue(vm.state.isHandComplete)
-    }
-
-    @Test
     fun `the discard pile scores the Undead`() {
         val vm = viewModel()
         vm.setNewSuits(true)
@@ -176,9 +162,48 @@ class SandboxExtrasTest {
 
         val right = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot().withoutHand()))
         assertTrue(right.state.filledCards.isEmpty())
-        assertEquals(9, right.state.slots.size)
         assertEquals(0, right.state.score)
         assertEquals(3, right.state.playerCount)
         assertEquals(listOf("rangers"), right.discardKeys())
+    }
+
+    @Test
+    fun `a Necromancer that already pulled is offered no second card`() {
+        val vm = viewModel()
+        vm.addDiscardFromScan(cards("queen", "princess"))
+        val photo = baseHand + cards("king")
+        vm.setCardsFromScan(photo)
+
+        assertEquals(photo, vm.state.filledCards)
+        assertNull(vm.state.pullingNecromancer)
+        assertEquals(TestFixture.score(*photo.map { it.key }.toTypedArray()).totalScore, vm.state.score)
+    }
+
+    @Test
+    fun `switching the items off loses no card`() {
+        val vm = viewModel()
+        vm.setCursedItemsEnabled(true)
+        val hand = baseHand + cards("king", "queen", "princess")
+        vm.setCardsFromScan(hand)
+        vm.setCursedItemsEnabled(false)
+        assertEquals(hand, vm.state.filledCards)
+
+        val compare = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot()))
+        assertEquals(hand, compare.state.filledCards)
+        assertEquals(vm.state.score, compare.state.score)
+    }
+
+    @Test
+    fun `a card pulled in the app no longer counts in the discard pile`() {
+        val vm = viewModel()
+        vm.setNewSuits(true)
+        vm.setCardsFromScan(cards("expansion_necromancer", "expansion_death_knight"))
+        vm.addDiscardFromScan(cards("rangers", "elven_archers", "knights"))
+        fun knightBonus() = vm.state.scoringResult!!.perCard
+            .first { it.cardKey == "expansion_death_knight" }.effects
+            .first { it.descriptionKey == "effect_death_knight" }.pointsDelta
+        assertEquals(21, knightBonus())
+        vm.setNecromancerPick("knights")
+        assertEquals(14, knightBonus())
     }
 }

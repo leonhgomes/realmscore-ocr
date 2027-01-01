@@ -45,11 +45,17 @@ class ScoringEngine(
         // in Berechnungsreihenfolge im JokerResolver.
         val resolved = jokerResolver.resolve(input.hand, input.jokerAssignments)
 
+        // The Necromancer's pulled card is the only resolved card whose originalKey is not a hand
+        // card; flag it for the breakdown UI. Guard against a stale pick when no Necromancer is held.
+        val necromancerPickKey = JokerTargets.firstOfType(input.hand, JokerType.NECROMANCER)
+            ?.let { input.jokerAssignments[it.key]?.targetCardKey }
+
         // Working context (no blanking, no penaltyContext yet)
         val workingCtx = ScoringContext(
             hand = resolved,
             blankedKeys = emptySet(),
-            discardPile = input.discardPile,
+            // The pull happens before scoring, so the pulled card no longer lies in the discard pile.
+            discardPile = input.discardPile.filter { it.key != necromancerPickKey },
             cardLookup = cardLookup,
             jokerAssignments = input.jokerAssignments,
             penaltyContext = null,
@@ -86,11 +92,6 @@ class ScoringEngine(
             blankedKeys = blankedKeys,
             penaltyContext = penaltyContext,
         )
-
-        // The Necromancer's pulled card is the only resolved card whose originalKey is not a hand
-        // card; flag it for the breakdown UI. Guard against a stale pick when no Necromancer is held.
-        val necromancerPickKey = JokerTargets.firstOfType(input.hand, JokerType.NECROMANCER)
-            ?.let { input.jokerAssignments[it.key]?.targetCardKey }
 
         // 5)+6) Boni & Strafen je Karte
         val perCard = resolved.map { card ->

@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.morzo.realmscore.R
 import de.morzo.realmscore.di.AppContainer
+import de.morzo.realmscore.domain.game.HandRules
 import de.morzo.realmscore.domain.model.CardDefinition
 import de.morzo.realmscore.domain.model.CursedItem
 import de.morzo.realmscore.domain.scoring.ScoringResult
@@ -162,13 +163,6 @@ fun SandboxScreen(
         return
     }
 
-    // Auto-advance to the main screen once the hand is full (mirrors the capture flow, spec 25.5).
-    LaunchedEffect(state.filledCards.size, stage) {
-        if (stage == SandboxStage.CardPick && state.isHandComplete) {
-            stage = SandboxStage.Main
-        }
-    }
-
     val searchEnabled by container.settingsRepository.pickerSearchEnabled
         .collectAsStateWithLifecycle(initialValue = true)
 
@@ -212,6 +206,10 @@ fun SandboxScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
+            if (stage == SandboxStage.CardPick && scanEntryKey == null && state.filledCards.isNotEmpty()) {
+                // A hand has no fixed size, so only the user knows when it is complete.
+                ShowPointsBar(onClick = { stage = SandboxStage.Main })
+            }
             if (stage == SandboxStage.Main && scanEntryKey == null) {
                 SandboxActionBar(
                     onReset = viewModel::reset,
@@ -238,22 +236,26 @@ fun SandboxScreen(
             CameraScanScreen(
                 modifier = Modifier.padding(padding),
                 scanner = container.cardScanner,
-                maxCards = if (scanTarget == ScanTarget.Hand) state.slots.size else state.discardMax,
+                maxCards = when {
+                    !container.cardScanner.usesFanLayout -> SANDBOX_SCAN_LIMIT
+                    // The fan engine lays out its guide for the expected number of cards.
+                    scanTarget == ScanTarget.Hand -> HandRules.slotCount(state.newSuits, state.cursedItemsEnabled)
+                    else -> state.discardMax
+                },
                 newSuits = state.newSuits,
                 entryKey = entryKey,
                 // A hand photo replaces the whole hand, so no card is taken yet. What lies in the hand
                 // can't lie in the discard pile.
                 excludedKeys = if (scanTarget == ScanTarget.Hand) emptySet() else placedKeys,
                 onScanComplete = { cards, skipped ->
-                    val sorted = cards.sortedByLocalizedSuitAndName(context)
                     when (scanTarget) {
                         ScanTarget.Hand -> {
-                            viewModel.setCardsFromScan(sorted)
+                            viewModel.setCardsFromScan(cards.sortedByLocalizedSuitAndName(context))
                             // Straight to the points, even if a card is missing: every slot can be tapped there.
                             stage = SandboxStage.Main
                         }
                         ScanTarget.Discard -> {
-                            viewModel.addDiscardFromScan(sorted)
+                            viewModel.addDiscardFromScan(cards.sortedByLocalizedSuitAndName(context))
                             // Open, so the recognised cards can be checked.
                             discardExpanded = true
                             if (skipped > 0) {
@@ -313,7 +315,11 @@ fun SandboxScreen(
                 val pickerExcluded =
                     if (targetCard != null) placedKeys - targetCard.key else placedKeys
                 OverlappingHandStack(
-                    slots = state.slots,
+                    // Empty places up to a usual hand, so the fan does not spread anew with every card.
+                    slots = state.slots + List(
+                        (HandRules.slotCount(state.newSuits, state.cursedItemsEnabled) - state.slots.size)
+                            .coerceAtLeast(0),
+                    ) { CardSlot.Empty },
                     currentSlot = targetSlot,
                     onSlotTap = { idx -> pickTarget = idx },
                 )
@@ -358,6 +364,11 @@ fun SandboxScreen(
                     onEnabledChange = viewModel::setCursedItemsEnabled,
                 )
 
+                Text(
+                    text = stringResource(R.string.sandbox_hand_count, state.filledCards.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 HandSlotsRow(
                     slots = state.slots,
                     onSlotTap = { idx -> pickerForSlot = idx },
@@ -371,7 +382,7 @@ fun SandboxScreen(
                     onAssignmentChange = viewModel::setJokerAssignment,
                     onOptimal = viewModel::applyOptimal,
                     optimalRunning = state.optimalRunning,
-                    necromancer = state.necromancerCard?.let { necromancer ->
+                    necromancer = state.pullingNecromancer?.let { necromancer ->
                         NecromancerRowData(
                             card = necromancer,
                             pickedCard = state.jokerAssignments[necromancer.key]?.targetCardKey
@@ -655,6 +666,21 @@ private fun SandboxScoreSection(
                 result = result,
                 cardLookup = cardLookup,
             )
+        }
+    }
+}
+
+/** The bottom bar of the fill stage: on to the points with the cards chosen so far. */
+@Composable
+private fun ShowPointsBar(onClick: () -> Unit) {
+    Surface(tonalElevation = 4.dp) {
+        Button(
+            onClick = onClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(stringResource(R.string.sandbox_show_points))
         }
     }
 }

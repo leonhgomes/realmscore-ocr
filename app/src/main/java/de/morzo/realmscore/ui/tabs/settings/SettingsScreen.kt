@@ -202,6 +202,14 @@ fun SettingsScreen(
         }
         item {
             ToggleRow(
+                label = stringResource(R.string.settings_expansion_enabled),
+                description = stringResource(R.string.settings_expansion_enabled_desc),
+                checked = state.expansionEnabled,
+                onCheckedChange = viewModel::setExpansionEnabled,
+            )
+        }
+        item {
+            ToggleRow(
                 label = stringResource(R.string.settings_picker_search_enabled),
                 checked = state.pickerSearchEnabled,
                 onCheckedChange = viewModel::setPickerSearchEnabled,
@@ -425,6 +433,7 @@ private fun ToggleRow(
     label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    description: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -432,11 +441,16 @@ private fun ToggleRow(
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

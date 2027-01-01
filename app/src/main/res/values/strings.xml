@@ -426,6 +426,8 @@
     <string name="settings_default_round_count">Standard-Rundenanzahl</string>
     <string name="settings_discard_capture_enabled">Mittelfeld erfassen</string>
     <string name="settings_discard_capture_enabled_desc">Wenn aktiv, wird das Mittelfeld wie ein Spieler erfasst (Pflicht vor dem Reveal).</string>
+    <string name="settings_expansion_enabled">Mit der Erweiterung spielen</string>
+    <string name="settings_expansion_enabled_desc">Nutzt die Karten aus „Der verfluchte Schatz“. Ausschalten, um nur mit dem Grundspiel zu spielen.</string>
     <string name="settings_picker_search_enabled">Textsuche im Picker</string>
     <string name="settings_camera_scan_enabled">Karten per Kamera scannen</string>
     <string name="settings_camera_scan_enabled_desc">Wenn aktiv, öffnet sich bei leerer Hand die Kamera statt der manuellen Kartenauswahl. Erkannte Karten lassen sich danach korrigieren.</string>
@@ -611,7 +613,6 @@
     <string name="cursed_items_total">Gegenstände: %1$s</string>
     <string name="cursed_items_none">Keine</string>
     <string name="hand_optional_slot">optional</string>
-    <string name="sandbox_new_suits_toggle">Neue Kartenfarben</string>
     <string name="sandbox_player_count">Spieler: %1$d</string>
     <string name="sandbox_hand_count">%1$d Karten in der Hand</string>
     <string name="sandbox_show_points">Punkte anzeigen</string>

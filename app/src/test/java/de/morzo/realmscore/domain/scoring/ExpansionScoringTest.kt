@@ -231,4 +231,16 @@ class ExpansionScoringTest {
         val target = best.bestInput.jokerAssignments["expansion_mirage"]?.targetCardKey
         assertEquals(Suit.BUILDING, target?.let(TestFixture::card)?.suit)
     }
+
+    @Test
+    fun bookOfChangesUsesTheNewSuitsOnlyInNewSuitGames() {
+        // Leader, Army and Land are covered, so the Castle gains most from another Building.
+        fun bestSuit(newSuits: Boolean): Suit? {
+            val hand = TestFixture.hand("expansion_castle", "book_of_changes", "king", "knights", "cavern", "gem_of_order")
+            val best = TestFixture.solver.findOptimal(ScoringInput(hand = hand, newSuits = newSuits))
+            return best.bestInput.jokerAssignments["book_of_changes"]?.targetSuit
+        }
+        assertEquals(Suit.BUILDING, bestSuit(newSuits = true))
+        assertFalse(bestSuit(newSuits = false) in setOf(Suit.BUILDING, Suit.OUTSIDER, Suit.UNDEAD))
+    }
 }

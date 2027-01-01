@@ -2,6 +2,8 @@ package de.morzo.realmscore.ui.sandbox
 
 import de.morzo.realmscore.data.cards.CardLookup
 import de.morzo.realmscore.domain.model.CursedItem
+import de.morzo.realmscore.domain.model.Suit
+import de.morzo.realmscore.domain.scoring.JokerAssignment
 import de.morzo.realmscore.domain.scoring.TestFixture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,7 +22,11 @@ class SandboxExtrasTest {
     private val portal = CursedItem("cursed_portal", "Portal", "Portal", points = -20)
     private val spyglass = CursedItem("cursed_spyglass", "Fernglas", "Spyglass", points = -1, pointsTwoPlayer = -10)
 
-    private fun viewModel(launchData: SandboxLaunchData = SandboxLaunchData.Empty) = SandboxViewModel(
+    private fun viewModel(launchData: SandboxLaunchData = SandboxLaunchData.Empty) =
+        expansionViewModel(launchData).apply { setExpansionEnabled(false) }
+
+    /** As the app starts: the expansion switch in Options is on. */
+    private fun expansionViewModel(launchData: SandboxLaunchData = SandboxLaunchData.Empty) = SandboxViewModel(
         launchData = launchData,
         cardLookup = lookup,
         engine = TestFixture.engine,
@@ -44,15 +50,11 @@ class SandboxExtrasTest {
     private val SandboxViewModel.necromancerPick get() = state.jokerAssignments["necromancer"]?.targetCardKey
 
     @Test
-    fun `used cursed items add to the total and go when switched off`() {
+    fun `used cursed items add to the total and can be taken back`() {
         val vm = viewModel()
         vm.setCardsFromScan(baseHand)
         val cardPoints = vm.state.score
 
-        vm.toggleCursedItem(portal.key)
-        assertEquals("items are off", cardPoints, vm.state.score)
-
-        vm.setCursedItemsEnabled(true)
         vm.toggleCursedItem(portal.key)
         vm.toggleCursedItem(spyglass.key)
         assertEquals(cardPoints - 21, vm.state.score)
@@ -63,7 +65,7 @@ class SandboxExtrasTest {
         vm.toggleCursedItem(portal.key)
         assertEquals(cardPoints - 10, vm.state.score)
 
-        vm.setCursedItemsEnabled(false)
+        vm.toggleCursedItem(spyglass.key)
         assertEquals(cardPoints, vm.state.score)
         assertTrue(vm.state.cursedItems.isEmpty())
         assertEquals(baseHand, vm.state.filledCards)
@@ -72,7 +74,7 @@ class SandboxExtrasTest {
     @Test
     fun `the discard pile scores the Undead`() {
         val vm = viewModel()
-        vm.setNewSuits(true)
+        vm.setExpansionEnabled(true)
         vm.setCardsFromScan(cards("expansion_death_knight"))
         val before = vm.state.score
 
@@ -123,44 +125,40 @@ class SandboxExtrasTest {
     @Test
     fun `the next hand photo keeps the shared discard pile but not the used items`() {
         val vm = viewModel()
-        vm.setCursedItemsEnabled(true)
         vm.setCardsFromScan(baseHand)
         vm.toggleCursedItem(portal.key)
         vm.addDiscardFromScan(cards("king"))
 
         vm.setCardsFromScan(cards("queen", "forest"))
         assertEquals(listOf("king"), vm.discardKeys())
-        assertTrue(vm.state.cursedItemsEnabled)
         assertTrue(vm.state.cursedItems.isEmpty())
 
         vm.reset()
         assertTrue(vm.discardKeys().isEmpty())
-        assertTrue(vm.state.cursedItemsEnabled)
     }
 
     @Test
     fun `leaving the new suits removes their cards from the discard pile`() {
         val vm = viewModel()
-        vm.setNewSuits(true)
+        vm.setExpansionEnabled(true)
         vm.addDiscardFromScan(cards("expansion_ghoul", "king"))
-        vm.setNewSuits(false)
+        vm.setExpansionEnabled(false)
         assertEquals(listOf("king"), vm.discardKeys())
     }
 
     @Test
     fun `the compare view starts from the same score and the same table`() {
         val vm = viewModel()
-        vm.setCursedItemsEnabled(true)
-        vm.setNewSuits(true)
+        vm.setExpansionEnabled(true)
         vm.setPlayerCount(3)
         vm.setCardsFromScan(cards("expansion_death_knight", "forest"))
         vm.toggleCursedItem(portal.key)
         vm.addDiscardFromScan(cards("rangers"))
 
-        val left = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot()))
+        val left = expansionViewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot()))
         assertEquals(vm.state.score, left.state.score)
 
-        val right = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot().withoutHand()))
+        val right = expansionViewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot().withoutHand()))
         assertTrue(right.state.filledCards.isEmpty())
         assertEquals(0, right.state.score)
         assertEquals(3, right.state.playerCount)
@@ -180,23 +178,9 @@ class SandboxExtrasTest {
     }
 
     @Test
-    fun `switching the items off loses no card`() {
-        val vm = viewModel()
-        vm.setCursedItemsEnabled(true)
-        val hand = baseHand + cards("king", "queen", "princess")
-        vm.setCardsFromScan(hand)
-        vm.setCursedItemsEnabled(false)
-        assertEquals(hand, vm.state.filledCards)
-
-        val compare = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot()))
-        assertEquals(hand, compare.state.filledCards)
-        assertEquals(vm.state.score, compare.state.score)
-    }
-
-    @Test
     fun `a card pulled in the app no longer counts in the discard pile`() {
         val vm = viewModel()
-        vm.setNewSuits(true)
+        vm.setExpansionEnabled(true)
         vm.setCardsFromScan(cards("expansion_necromancer", "expansion_death_knight"))
         vm.addDiscardFromScan(cards("rangers", "elven_archers", "knights"))
         fun knightBonus() = vm.state.scoringResult!!.perCard
@@ -205,5 +189,55 @@ class SandboxExtrasTest {
         assertEquals(21, knightBonus())
         vm.setNecromancerPick("knights")
         assertEquals(14, knightBonus())
+    }
+
+    @Test
+    fun `the expansion is on by default and survives photos and resets`() {
+        val vm = expansionViewModel()
+        assertTrue(vm.state.newSuits)
+        vm.setCardsFromScan(cards("expansion_world_tree"))
+        assertTrue(vm.state.newSuits)
+        vm.reset()
+        assertTrue(vm.state.newSuits)
+    }
+
+    @Test
+    fun `the switch in Options exchanges the editions of the cards both games have`() {
+        val vm = expansionViewModel()
+        vm.setCardsFromScan(cards("expansion_world_tree", "expansion_bell_tower", "king", "expansion_judge"))
+        vm.addDiscardFromScan(cards("expansion_rangers", "expansion_ghoul"))
+
+        vm.setExpansionEnabled(false)
+        assertEquals(cards("world_tree", "bell_tower", "king"), vm.state.filledCards)
+        assertEquals(listOf("rangers"), vm.discardKeys())
+
+        vm.setExpansionEnabled(true)
+        assertEquals(cards("expansion_world_tree", "expansion_bell_tower", "king"), vm.state.filledCards)
+        assertEquals(listOf("expansion_rangers"), vm.discardKeys())
+    }
+
+    @Test
+    fun `switching the expansion off forgets a joker choice only it allows`() {
+        val vm = expansionViewModel()
+        vm.setCardsFromScan(cards("book_of_changes", "king"))
+        vm.setJokerAssignment("book_of_changes", JokerAssignment("book_of_changes", "king", Suit.UNDEAD))
+        vm.setExpansionEnabled(false)
+        assertTrue(vm.state.jokerAssignments.isEmpty())
+    }
+
+    @Test
+    fun `a saved hand with expansion cards keeps them until the next hand`() {
+        val vm = viewModel()
+        vm.applyHandSnapshot(HandSnapshot(listOf("expansion_judge", "king"), emptyMap()))
+        assertTrue(vm.state.newSuits)
+        assertEquals(cards("expansion_judge", "king"), vm.state.filledCards)
+
+        vm.setExpansionEnabled(false)
+        assertEquals("unchanged switch", cards("expansion_judge", "king"), vm.state.filledCards)
+
+        vm.addDiscardFromScan(cards("expansion_rangers"))
+        vm.setCardsFromScan(cards("king"))
+        assertFalse(vm.state.newSuits)
+        assertEquals(listOf("rangers"), vm.discardKeys())
     }
 }

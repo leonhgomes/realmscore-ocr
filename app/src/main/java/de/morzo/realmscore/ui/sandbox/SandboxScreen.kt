@@ -81,6 +81,7 @@ import de.morzo.realmscore.ui.sandbox.components.NecromancerRowData
 import de.morzo.realmscore.ui.sandbox.components.SandboxCursedItemsSection
 import de.morzo.realmscore.ui.sandbox.components.SandboxDiscardSection
 import de.morzo.realmscore.ui.sandbox.components.cursedItemsSummary
+import de.morzo.realmscore.ui.nav.HIDE_COMPARE_AND_FAVORITES
 import de.morzo.realmscore.ui.sandbox.multihand.MultiHandScreen
 import de.morzo.realmscore.ui.scan.CameraScanScreen
 import de.morzo.realmscore.ui.util.formatShortDate
@@ -103,6 +104,7 @@ fun SandboxScreen(
     onOpenFavorites: () -> Unit = {},
     /** Non-null shows an Options button in the top bar. */
     onOpenSettings: (() -> Unit)? = null,
+    showCompareAndFavorites: Boolean = !HIDE_COMPARE_AND_FAVORITES,
     viewModel: SandboxViewModel = viewModel(
         key = sandboxViewModelKey(launchData),
         factory = SandboxViewModel.Factory(
@@ -120,6 +122,7 @@ fun SandboxScreen(
         ),
     ),
 ) {
+    val openFavorites = onOpenFavorites.takeIf { showCompareAndFavorites }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pickerForSlot by rememberSaveable { mutableStateOf<Int?>(null) }
     // Slot the KartenPick fan's embedded picker fills next: a tapped filled card overrides the
@@ -191,16 +194,16 @@ fun SandboxScreen(
             if (scanEntryKey != null) {
                 ScanTopBar(target = scanTarget, onClose = { scanEntryKey = null })
             } else if (stage == SandboxStage.CardPick) {
-                CardPickTopBar(onOpenFavorites = onOpenFavorites, onOpenSettings = onOpenSettings)
+                CardPickTopBar(onOpenFavorites = openFavorites, onOpenSettings = onOpenSettings)
             } else {
                 MainTopBar(
                     handLabel = handLabel(state),
                     isFavorite = state.isFavorite,
                     starEnabled = state.canSaveFavorite || state.isFavorite,
                     onRename = { renameOpen = true },
-                    onToggleFavorite = viewModel::toggleFavorite,
+                    onToggleFavorite = viewModel::toggleFavorite.takeIf { showCompareAndFavorites },
                     onOpenCamera = { openCamera(ScanTarget.Hand) },
-                    onOpenFavorites = onOpenFavorites,
+                    onOpenFavorites = openFavorites,
                     onOpenSettings = onOpenSettings,
                 )
             }
@@ -214,10 +217,12 @@ fun SandboxScreen(
             if (stage == SandboxStage.Main && scanEntryKey == null) {
                 SandboxActionBar(
                     onReset = viewModel::reset,
-                    onCompare = {
-                        compareEntryKey = UUID.randomUUID().toString()
-                        compareSnapshot = viewModel.currentSnapshot()
-                    },
+                    onCompare = if (showCompareAndFavorites) {
+                        {
+                            compareEntryKey = UUID.randomUUID().toString()
+                            compareSnapshot = viewModel.currentSnapshot()
+                        }
+                    } else null,
                     compareEnabled = state.filledCards.isNotEmpty(),
                 )
             }
@@ -518,6 +523,17 @@ private fun ScanTopBar(target: ScanTarget, onClose: () -> Unit) {
 }
 
 @Composable
+private fun FavoritesAction(onOpenFavorites: (() -> Unit)?) {
+    if (onOpenFavorites == null) return
+    IconButton(onClick = onOpenFavorites) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.List,
+            contentDescription = stringResource(R.string.sandbox_favorites_title),
+        )
+    }
+}
+
+@Composable
 private fun SettingsAction(onOpenSettings: (() -> Unit)?) {
     if (onOpenSettings == null) return
     IconButton(onClick = onOpenSettings) {
@@ -530,16 +546,11 @@ private fun SettingsAction(onOpenSettings: (() -> Unit)?) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CardPickTopBar(onOpenFavorites: () -> Unit, onOpenSettings: (() -> Unit)?) {
+private fun CardPickTopBar(onOpenFavorites: (() -> Unit)?, onOpenSettings: (() -> Unit)?) {
     TopAppBar(
         title = { Text(stringResource(R.string.sandbox_title)) },
         actions = {
-            IconButton(onClick = onOpenFavorites) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.List,
-                    contentDescription = stringResource(R.string.sandbox_favorites_title),
-                )
-            }
+            FavoritesAction(onOpenFavorites)
             SettingsAction(onOpenSettings)
         },
     )
@@ -552,9 +563,10 @@ private fun MainTopBar(
     isFavorite: Boolean,
     starEnabled: Boolean,
     onRename: () -> Unit,
-    onToggleFavorite: () -> Unit,
+    /** Null hides the star. */
+    onToggleFavorite: (() -> Unit)?,
     onOpenCamera: () -> Unit,
-    onOpenFavorites: () -> Unit,
+    onOpenFavorites: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
 ) {
     TopAppBar(
@@ -583,20 +595,17 @@ private fun MainTopBar(
                     contentDescription = stringResource(R.string.camera_scan_title),
                 )
             }
-            IconButton(onClick = onToggleFavorite, enabled = starEnabled) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                    contentDescription = stringResource(
-                        if (isFavorite) R.string.sandbox_unmark_favorite else R.string.sandbox_mark_favorite,
-                    ),
-                )
+            if (onToggleFavorite != null) {
+                IconButton(onClick = onToggleFavorite, enabled = starEnabled) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                        contentDescription = stringResource(
+                            if (isFavorite) R.string.sandbox_unmark_favorite else R.string.sandbox_mark_favorite,
+                        ),
+                    )
+                }
             }
-            IconButton(onClick = onOpenFavorites) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.List,
-                    contentDescription = stringResource(R.string.sandbox_favorites_title),
-                )
-            }
+            FavoritesAction(onOpenFavorites)
             SettingsAction(onOpenSettings)
         },
     )
@@ -667,7 +676,8 @@ private fun ShowPointsBar(onClick: () -> Unit) {
 @Composable
 private fun SandboxActionBar(
     onReset: () -> Unit,
-    onCompare: () -> Unit,
+    /** Null hides the button. */
+    onCompare: (() -> Unit)?,
     compareEnabled: Boolean,
 ) {
     Surface(tonalElevation = 4.dp) {
@@ -682,12 +692,14 @@ private fun SandboxActionBar(
             OutlinedButton(onClick = onReset, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.sandbox_reset_hand))
             }
-            Button(
-                onClick = onCompare,
-                enabled = compareEnabled,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.sandbox_compare_hand))
+            if (onCompare != null) {
+                Button(
+                    onClick = onCompare,
+                    enabled = compareEnabled,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.sandbox_compare_hand))
+                }
             }
         }
     }

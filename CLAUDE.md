@@ -43,6 +43,7 @@ Código em `app/src/main/java/de/morzo/realmscore/`, salvo indicação:
 | Captura e correção da mão | `ui/game/RoundCaptureScreen.kt`, `ui/handentry/` |
 | Sandbox | `ui/sandbox/` |
 | Modo só Sandbox | `SANDBOX_ONLY` em `ui/nav/AppMode.kt`: esconde partidas, histórico, estatísticas e onboarding; `false` traz tudo de volta |
+| Comparar mãos e favoritos | `HIDE_COMPARE_AND_FAVORITES` no mesmo `AppMode.kt`: esconde os dois do Sandbox; `false` traz de volta |
 | Banco de dados (Room) | `data/db/`, esquemas em `app/schemas/` |
 | Injeção de dependências (manual, sem Hilt) | `di/AppContainer.kt` |
 | Textos da interface | `app/src/main/res/values/` (alemão, padrão), `values-en/` e `values-pt/`; todo texto novo entra nos três |

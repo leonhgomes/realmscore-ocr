@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
@@ -54,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -97,6 +101,8 @@ fun SandboxScreen(
     container: AppContainer,
     launchData: SandboxLaunchData = SandboxLaunchData.Empty,
     onOpenFavorites: () -> Unit = {},
+    /** Non-null shows an Options button in the top bar. */
+    onOpenSettings: (() -> Unit)? = null,
     viewModel: SandboxViewModel = viewModel(
         key = sandboxViewModelKey(launchData),
         factory = SandboxViewModel.Factory(
@@ -121,6 +127,8 @@ fun SandboxScreen(
     var necromancerPickerOpen by rememberSaveable { mutableStateOf(false) }
     var renameOpen by rememberSaveable { mutableStateOf(false) }
     var compareSnapshot by remember { mutableStateOf<HandSnapshot?>(null) }
+    // Like scanEntryKey below: a reused compare ViewModel would show the hand of the first comparison.
+    var compareEntryKey by rememberSaveable { mutableStateOf("") }
 
     // Non-null while the camera is open. Every opening gets its own key and so its own scan ViewModel:
     // a reused one would hand back the previous photo's cards at once.
@@ -144,10 +152,12 @@ fun SandboxScreen(
         )
     }
 
+    BackHandler(enabled = compareSnapshot != null) { compareSnapshot = null }
     compareSnapshot?.let { snapshot ->
         MultiHandScreen(
             container = container,
             initialLeft = snapshot,
+            entryKey = compareEntryKey,
             onBack = { compareSnapshot = null },
         )
         return
@@ -180,7 +190,7 @@ fun SandboxScreen(
             if (scanEntryKey != null) {
                 ScanTopBar(target = scanTarget, onClose = { scanEntryKey = null })
             } else if (stage == SandboxStage.CardPick) {
-                CardPickTopBar(onOpenFavorites = onOpenFavorites)
+                CardPickTopBar(onOpenFavorites = onOpenFavorites, onOpenSettings = onOpenSettings)
             } else {
                 MainTopBar(
                     handLabel = handLabel(state),
@@ -190,6 +200,7 @@ fun SandboxScreen(
                     onToggleFavorite = viewModel::toggleFavorite,
                     onOpenCamera = { openCamera(ScanTarget.Hand) },
                     onOpenFavorites = onOpenFavorites,
+                    onOpenSettings = onOpenSettings,
                 )
             }
         },
@@ -202,7 +213,10 @@ fun SandboxScreen(
             if (stage == SandboxStage.Main && scanEntryKey == null) {
                 SandboxActionBar(
                     onReset = viewModel::reset,
-                    onCompare = { compareSnapshot = viewModel.currentSnapshot() },
+                    onCompare = {
+                        compareEntryKey = UUID.randomUUID().toString()
+                        compareSnapshot = viewModel.currentSnapshot()
+                    },
                     compareEnabled = state.filledCards.isNotEmpty(),
                 )
             }
@@ -271,6 +285,7 @@ fun SandboxScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .consumeWindowInsets(padding)
                     .imePadding()
                     .padding(16.dp),
             ) {
@@ -525,9 +540,20 @@ private fun ScanTopBar(target: ScanTarget, onClose: () -> Unit) {
     )
 }
 
+@Composable
+private fun SettingsAction(onOpenSettings: (() -> Unit)?) {
+    if (onOpenSettings == null) return
+    IconButton(onClick = onOpenSettings) {
+        Icon(
+            imageVector = Icons.Default.Settings,
+            contentDescription = stringResource(R.string.tab_settings),
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CardPickTopBar(onOpenFavorites: () -> Unit) {
+private fun CardPickTopBar(onOpenFavorites: () -> Unit, onOpenSettings: (() -> Unit)?) {
     TopAppBar(
         title = { Text(stringResource(R.string.sandbox_title)) },
         actions = {
@@ -537,6 +563,7 @@ private fun CardPickTopBar(onOpenFavorites: () -> Unit) {
                     contentDescription = stringResource(R.string.sandbox_favorites_title),
                 )
             }
+            SettingsAction(onOpenSettings)
         },
     )
 }
@@ -551,11 +578,19 @@ private fun MainTopBar(
     onToggleFavorite: () -> Unit,
     onOpenCamera: () -> Unit,
     onOpenFavorites: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
 ) {
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(handLabel)
+                Text(
+                    text = handLabel,
+                    // Four actions leave little room: two smaller lines keep the favorite's number visible.
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 IconButton(onClick = onRename) {
                     Icon(
                         imageVector = Icons.Default.Edit,
@@ -585,6 +620,7 @@ private fun MainTopBar(
                     contentDescription = stringResource(R.string.sandbox_favorites_title),
                 )
             }
+            SettingsAction(onOpenSettings)
         },
     )
 }
@@ -642,6 +678,7 @@ private fun ShowPointsBar(onClick: () -> Unit) {
             onClick = onClick,
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(stringResource(R.string.sandbox_show_points))
@@ -660,6 +697,7 @@ private fun SandboxActionBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,

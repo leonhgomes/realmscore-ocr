@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -67,17 +68,19 @@ import de.morzo.realmscore.ui.util.displayName
  * Multi-Hand compare view (Phase 22): two independent Sandbox hands side by side. The left hand is
  * pre-filled from [initialLeft]; the right starts empty, at the same table (new suits, player count
  * and discard pile). A score-comparison header sits on top. No
- * ring visualization here — that stays exclusive to the single-hand Sandbox.
+ * ring visualization here — that stays exclusive to the single-hand Sandbox. Every opening passes its
+ * own [entryKey], otherwise the hands of the previous comparison would come back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MultiHandScreen(
     container: AppContainer,
     initialLeft: HandSnapshot,
+    entryKey: String,
     onBack: () -> Unit,
 ) {
     val vmLeft: SandboxViewModel = viewModel(
-        key = "multihand-left",
+        key = "multihand-left-$entryKey",
         factory = SandboxViewModel.Factory(
             launchData = SandboxLaunchData.Prefilled(initialLeft),
             cardLookup = container.cardLookup,
@@ -87,7 +90,7 @@ fun MultiHandScreen(
         ),
     )
     val vmRight: SandboxViewModel = viewModel(
-        key = "multihand-right",
+        key = "multihand-right-$entryKey",
         factory = SandboxViewModel.Factory(
             launchData = SandboxLaunchData.Prefilled(initialLeft.withoutHand()),
             cardLookup = container.cardLookup,
@@ -160,7 +163,10 @@ private fun MultiHandBottomBar(
 ) {
     Surface(tonalElevation = 4.dp) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {

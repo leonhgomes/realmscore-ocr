@@ -61,7 +61,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.morzo.realmscore.R
 import de.morzo.realmscore.di.AppContainer
+import de.morzo.realmscore.domain.game.HandRules
 import de.morzo.realmscore.domain.model.CardDefinition
+import de.morzo.realmscore.domain.model.CursedItem
 import de.morzo.realmscore.domain.scoring.ScoringResult
 import de.morzo.realmscore.ui.components.BreakdownMode
 import de.morzo.realmscore.ui.components.BreakdownModeChips
@@ -72,6 +74,9 @@ import de.morzo.realmscore.ui.handentry.OverlappingHandStack
 import de.morzo.realmscore.ui.sandbox.components.HandSlotsRow
 import de.morzo.realmscore.ui.sandbox.components.JokerSection
 import de.morzo.realmscore.ui.sandbox.components.NecromancerRowData
+import de.morzo.realmscore.ui.sandbox.components.SandboxCursedItemsSection
+import de.morzo.realmscore.ui.sandbox.components.SandboxDiscardSection
+import de.morzo.realmscore.ui.sandbox.components.cursedItemsSummary
 import de.morzo.realmscore.ui.sandbox.multihand.MultiHandScreen
 import de.morzo.realmscore.ui.scan.CameraScanScreen
 import de.morzo.realmscore.ui.util.formatShortDate
@@ -82,6 +87,9 @@ import java.util.UUID
 /** The single-hand Sandbox has two stages (spec 25.6): the KartenPick fill flow (only for a fresh,
  *  bottom-bar entry) and the main hand-tweaking screen. "Move to Sandbox" skips straight to Main. */
 private enum class SandboxStage { CardPick, Main }
+
+/** What the open camera fills. */
+private enum class ScanTarget { Hand, Discard }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,6 +109,7 @@ fun SandboxScreen(
             gameRepo = container.gameRepository,
             profileRepo = container.profileRepository,
             favoriteRepo = container.sandboxFavoriteRepository,
+            cursedItemLookup = container.cursedItemLookup,
         ),
     ),
 ) {
@@ -116,7 +125,16 @@ fun SandboxScreen(
     // Non-null while the camera is open. Every opening gets its own key and so its own scan ViewModel:
     // a reused one would hand back the previous photo's cards at once.
     var scanEntryKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val openCamera = { scanEntryKey = "sandbox-${UUID.randomUUID()}" }
+    var scanTarget by rememberSaveable { mutableStateOf(ScanTarget.Hand) }
+    val openCamera = { target: ScanTarget ->
+        scanTarget = target
+        scanEntryKey = "sandbox-${UUID.randomUUID()}"
+    }
+
+    var cursedItemsExpanded by rememberSaveable { mutableStateOf(false) }
+    var discardExpanded by rememberSaveable { mutableStateOf(false) }
+    // The discard card being corrected (its key), or an empty string while a new one is being added.
+    var discardPickerFor by rememberSaveable { mutableStateOf<String?>(null) }
 
     // A fresh (bottom-bar) entry starts in the KartenPick fill flow; every other launch path arrives
     // with cards already known and goes straight to the main screen.
@@ -133,13 +151,6 @@ fun SandboxScreen(
             onBack = { compareSnapshot = null },
         )
         return
-    }
-
-    // Auto-advance to the main screen once the hand is full (mirrors the capture flow, spec 25.5).
-    LaunchedEffect(state.filledCards.size, stage) {
-        if (stage == SandboxStage.CardPick && state.isHandComplete) {
-            stage = SandboxStage.Main
-        }
     }
 
     val searchEnabled by container.settingsRepository.pickerSearchEnabled
@@ -167,7 +178,7 @@ fun SandboxScreen(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             if (scanEntryKey != null) {
-                ScanTopBar(onClose = { scanEntryKey = null })
+                ScanTopBar(target = scanTarget, onClose = { scanEntryKey = null })
             } else if (stage == SandboxStage.CardPick) {
                 CardPickTopBar(onOpenFavorites = onOpenFavorites)
             } else {
@@ -177,13 +188,17 @@ fun SandboxScreen(
                     starEnabled = state.canSaveFavorite || state.isFavorite,
                     onRename = { renameOpen = true },
                     onToggleFavorite = viewModel::toggleFavorite,
-                    onOpenCamera = openCamera,
+                    onOpenCamera = { openCamera(ScanTarget.Hand) },
                     onOpenFavorites = onOpenFavorites,
                 )
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
+            if (stage == SandboxStage.CardPick && scanEntryKey == null && state.filledCards.isNotEmpty()) {
+                // A hand has no fixed size, so only the user knows when it is complete.
+                ShowPointsBar(onClick = { stage = SandboxStage.Main })
+            }
             if (stage == SandboxStage.Main && scanEntryKey == null) {
                 SandboxActionBar(
                     onReset = viewModel::reset,
@@ -207,15 +222,37 @@ fun SandboxScreen(
             CameraScanScreen(
                 modifier = Modifier.padding(padding),
                 scanner = container.cardScanner,
-                maxCards = state.slots.size,
+                maxCards = when {
+                    !container.cardScanner.usesFanLayout -> SANDBOX_SCAN_LIMIT
+                    // The fan engine lays out its guide for the expected number of cards.
+                    scanTarget == ScanTarget.Hand -> HandRules.slotCount(state.newSuits, state.cursedItemsEnabled)
+                    else -> state.discardMax
+                },
                 newSuits = state.newSuits,
                 entryKey = entryKey,
-                // The photo replaces the whole hand, so no card is taken yet.
-                excludedKeys = emptySet(),
-                onScanComplete = { cards, _ ->
-                    viewModel.setCardsFromScan(cards.sortedByLocalizedSuitAndName(context))
-                    // Straight to the points, even if a card is missing: every slot can be tapped there.
-                    stage = SandboxStage.Main
+                // A hand photo replaces the whole hand, so no card is taken yet. What lies in the hand
+                // can't lie in the discard pile.
+                excludedKeys = if (scanTarget == ScanTarget.Hand) emptySet() else placedKeys,
+                onScanComplete = { cards, skipped ->
+                    when (scanTarget) {
+                        ScanTarget.Hand -> {
+                            viewModel.setCardsFromScan(cards.sortedByLocalizedSuitAndName(context))
+                            // Straight to the points, even if a card is missing: every slot can be tapped there.
+                            stage = SandboxStage.Main
+                        }
+                        ScanTarget.Discard -> {
+                            viewModel.addDiscardFromScan(cards.sortedByLocalizedSuitAndName(context))
+                            // Open, so the recognised cards can be checked.
+                            discardExpanded = true
+                            if (skipped > 0) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.scan_skipped_conflicts, skipped),
+                                    )
+                                }
+                            }
+                        }
+                    }
                     scanEntryKey = null
                 },
                 onManual = {
@@ -244,7 +281,11 @@ fun SandboxScreen(
                     onNewSuitsChange = viewModel::setNewSuits,
                     onPlayerCountChange = viewModel::setPlayerCount,
                 )
-                Button(onClick = openCamera, modifier = Modifier.fillMaxWidth()) {
+                SandboxCursedItemsSwitch(
+                    enabled = state.cursedItemsEnabled,
+                    onEnabledChange = viewModel::setCursedItemsEnabled,
+                )
+                Button(onClick = { openCamera(ScanTarget.Hand) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(
                         imageVector = Icons.Default.CameraAlt,
                         contentDescription = null,
@@ -259,7 +300,11 @@ fun SandboxScreen(
                 val pickerExcluded =
                     if (targetCard != null) placedKeys - targetCard.key else placedKeys
                 OverlappingHandStack(
-                    slots = state.slots,
+                    // Empty places up to a usual hand, so the fan does not spread anew with every card.
+                    slots = state.slots + List(
+                        (HandRules.slotCount(state.newSuits, state.cursedItemsEnabled) - state.slots.size)
+                            .coerceAtLeast(0),
+                    ) { CardSlot.Empty },
                     currentSlot = targetSlot,
                     onSlotTap = { idx -> pickTarget = idx },
                 )
@@ -294,11 +339,21 @@ fun SandboxScreen(
                 SandboxExpansionRow(
                     newSuits = state.newSuits,
                     playerCount = state.playerCount,
-                    showPlayerCount = state.newSuits,
+                    // The Spyglass costs more with two players.
+                    showPlayerCount = state.newSuits || state.cursedItemsEnabled,
                     onNewSuitsChange = viewModel::setNewSuits,
                     onPlayerCountChange = viewModel::setPlayerCount,
                 )
+                SandboxCursedItemsSwitch(
+                    enabled = state.cursedItemsEnabled,
+                    onEnabledChange = viewModel::setCursedItemsEnabled,
+                )
 
+                Text(
+                    text = stringResource(R.string.sandbox_hand_count, state.filledCards.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 HandSlotsRow(
                     slots = state.slots,
                     onSlotTap = { idx -> pickerForSlot = idx },
@@ -312,7 +367,7 @@ fun SandboxScreen(
                     onAssignmentChange = viewModel::setJokerAssignment,
                     onOptimal = viewModel::applyOptimal,
                     optimalRunning = state.optimalRunning,
-                    necromancer = state.necromancerCard?.let { necromancer ->
+                    necromancer = state.pullingNecromancer?.let { necromancer ->
                         NecromancerRowData(
                             card = necromancer,
                             pickedCard = state.jokerAssignments[necromancer.key]?.targetCardKey
@@ -323,10 +378,37 @@ fun SandboxScreen(
                     },
                 )
 
+                if (state.cursedItemsEnabled) {
+                    SandboxCursedItemsSection(
+                        allItems = viewModel.allCursedItems,
+                        selected = state.cursedItems,
+                        points = state.cursedPoints,
+                        playerCount = state.playerCount,
+                        expanded = cursedItemsExpanded,
+                        onExpandedChange = { cursedItemsExpanded = it },
+                        onToggle = viewModel::toggleCursedItem,
+                    )
+                }
+
+                if (state.showDiscard) {
+                    SandboxDiscardSection(
+                        cards = state.discardCards,
+                        maxCards = state.discardMax,
+                        expanded = discardExpanded,
+                        onExpandedChange = { discardExpanded = it },
+                        onOpenCamera = { openCamera(ScanTarget.Discard) },
+                        onAddCard = { discardPickerFor = "" },
+                        onCardTap = { discardPickerFor = it.key },
+                        onClear = viewModel::clearDiscard,
+                    )
+                }
+
                 val result = state.scoringResult
                 if (result != null) {
                     SandboxScoreSection(
                         score = state.score,
+                        cursedItems = state.cursedItems,
+                        cursedPoints = state.cursedPoints,
                         cards = state.filledCards,
                         result = result,
                         cardLookup = container.cardLookup::getByKey,
@@ -359,9 +441,27 @@ fun SandboxScreen(
         )
     }
 
+    discardPickerFor?.let { key ->
+        val current = state.discardCards.firstOrNull { it.key == key }
+        CardPicker(
+            allCards = viewModel.allCards,
+            excludedKeys = placedKeys + state.discardCards.map { it.key } - key,
+            highlightedKey = current?.key,
+            onCardChosen = { card ->
+                if (current == null) viewModel.addDiscardCard(card) else viewModel.replaceDiscardCard(key, card)
+                discardPickerFor = null
+            },
+            onDismiss = { discardPickerFor = null },
+            showClearButton = current != null,
+            onClear = {
+                viewModel.removeDiscardCard(key)
+                discardPickerFor = null
+            },
+        )
+    }
+
     if (necromancerPickerOpen) {
-        // When this sandbox was opened from a round with a scanned Mittelfeld, restrict the
-        // Necromancer candidates to the captured discard cards (Phase 20).
+        // Once the discard pile is known, the Necromancer can only pull one of its cards (Phase 20).
         val candidates = remember(placedKeys, state.discardScanned, state.discardCards) {
             container.cardLookup.getNecromancerCandidates(
                 handKeys = placedKeys,
@@ -402,9 +502,18 @@ private fun handLabel(state: SandboxUiState): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ScanTopBar(onClose: () -> Unit) {
+private fun ScanTopBar(target: ScanTarget, onClose: () -> Unit) {
     TopAppBar(
-        title = { Text(stringResource(R.string.camera_scan_title)) },
+        title = {
+            Text(
+                stringResource(
+                    when (target) {
+                        ScanTarget.Hand -> R.string.camera_scan_title
+                        ScanTarget.Discard -> R.string.round_summary_discard_title
+                    },
+                ),
+            )
+        },
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(
@@ -488,6 +597,8 @@ private fun SandboxScoreSection(
     cards: List<CardDefinition>,
     result: ScoringResult,
     cardLookup: (String) -> CardDefinition?,
+    cursedItems: List<CursedItem>,
+    cursedPoints: Int,
     modifier: Modifier = Modifier,
 ) {
     var mode by rememberSaveable { mutableStateOf(BreakdownMode.RING) }
@@ -505,6 +616,13 @@ private fun SandboxScoreSection(
                 )
                 BreakdownModeChips(mode = mode, onModeChange = { mode = it })
             }
+            if (cursedItems.isNotEmpty()) {
+                Text(
+                    text = cursedItemsSummary(cursedItems, cursedPoints),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             HandBreakdownBody(
                 mode = mode,
@@ -512,6 +630,21 @@ private fun SandboxScoreSection(
                 result = result,
                 cardLookup = cardLookup,
             )
+        }
+    }
+}
+
+/** The bottom bar of the fill stage: on to the points with the cards chosen so far. */
+@Composable
+private fun ShowPointsBar(onClick: () -> Unit) {
+    Surface(tonalElevation = 4.dp) {
+        Button(
+            onClick = onClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(stringResource(R.string.sandbox_show_points))
         }
     }
 }
@@ -656,5 +789,21 @@ private fun SandboxExpansionRow(
             }
         }
         androidx.compose.material3.Switch(checked = newSuits, onCheckedChange = onNewSuitsChange)
+    }
+}
+
+/** Whether this hand is played with the expansion's cursed items; independent of the Settings default. */
+@Composable
+private fun SandboxCursedItemsSwitch(enabled: Boolean, onEnabledChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.cursed_items_title),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        androidx.compose.material3.Switch(checked = enabled, onCheckedChange = onEnabledChange)
     }
 }

@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import de.morzo.realmscore.data.cards.CardLookup
+import de.morzo.realmscore.data.cards.CursedItemLookup
 import de.morzo.realmscore.domain.game.HandRules
 import de.morzo.realmscore.domain.model.JokerType
 import de.morzo.realmscore.domain.scoring.joker.JokerTargets
 import de.morzo.realmscore.domain.model.CardDefinition
+import de.morzo.realmscore.domain.model.CursedItem
 import de.morzo.realmscore.domain.model.Suit
 import de.morzo.realmscore.domain.model.FavoriteCard
 import de.morzo.realmscore.domain.model.SandboxFavorite
@@ -33,8 +35,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Base-game sandbox hand size; with the expansion's new suits see [HandRules.slotCount]. */
-const val SANDBOX_SLOT_COUNT = HandRules.BASE_HAND
+/**
+ * The most cards a hand photo is read for. Not a rule, only a bound far above any hand: in the Sandbox
+ * a hand has no fixed size, because cards, cursed items and game variants all change it.
+ */
+const val SANDBOX_SCAN_LIMIT = 30
 
 /** Default player count of a fresh sandbox (only the Dschinn reads it). */
 private const val SANDBOX_DEFAULT_PLAYERS = 4
@@ -43,6 +48,10 @@ sealed class CardSlot {
     data object Empty : CardSlot()
     data class Filled(val card: CardDefinition) : CardSlot()
 }
+
+/** The slots of a hand: its cards and one empty slot, where the next card goes. */
+private fun handSlots(cards: List<CardDefinition>): List<CardSlot> =
+    cards.map { CardSlot.Filled(it) } + CardSlot.Empty
 
 data class OriginBanner(
     val gameId: String,
@@ -60,15 +69,37 @@ data class OriginBanner(
 data class HandSnapshot(
     val slotKeys: List<String?>,
     val jokerAssignments: Map<String, JokerAssignment>,
+    /** What the hand was scored against; null (saved favorites) keeps the receiving sandbox's own. */
+    val table: SandboxTable? = null,
+) {
+    /** The same table without a hand or used items: the other player's side of a comparison. */
+    fun withoutHand(): HandSnapshot = HandSnapshot(
+        slotKeys = emptyList(),
+        jokerAssignments = emptyMap(),
+        table = table?.copy(cursedItems = emptyList()),
+    )
+}
+
+/** Everything besides the hand cards that counts for a sandbox score. */
+data class SandboxTable(
+    val newSuits: Boolean,
+    val playerCount: Int,
+    val cursedItemsEnabled: Boolean,
+    val cursedItems: List<CursedItem>,
+    val discardCards: List<CardDefinition>,
+    val discardScanned: Boolean,
 )
 
 data class SandboxUiState(
-    val slots: List<CardSlot> = List(SANDBOX_SLOT_COUNT) { CardSlot.Empty },
+    /** The hand, always with one empty slot at the end: a hand has no fixed size here. */
+    val slots: List<CardSlot> = handSlots(emptyList()),
     val jokerAssignments: Map<String, JokerAssignment> = emptyMap(),
     val scoringResult: ScoringResult? = null,
     val optimalRunning: Boolean = false,
     val originBanner: OriginBanner? = null,
+    /** The discard pile: the Undead score it, and the Necromancer pulls from it. */
     val discardCards: List<CardDefinition> = emptyList(),
+    /** Whether the discard pile is known, which limits the Necromancer to [discardCards]. */
     val discardScanned: Boolean = false,
     val isLoadingLaunchData: Boolean = false,
     // Favorite/hand naming (spec 25.6). [favoriteId] non-null ⇒ this exact hand is persisted as a
@@ -81,19 +112,28 @@ data class SandboxUiState(
     val newSuits: Boolean = false,
     /** Phase 30: player count assumed for the Dschinn (+10 per opponent). */
     val playerCount: Int = SANDBOX_DEFAULT_PLAYERS,
+    /** Whether this hand is played with the expansion's cursed items. */
+    val cursedItemsEnabled: Boolean = false,
+    /** The cursed items the player used; always empty while [cursedItemsEnabled] is off. */
+    val cursedItems: List<CursedItem> = emptyList(),
 ) {
-    val score: Int get() = scoringResult?.totalScore ?: 0
+    /** Cards plus cursed items. */
+    val score: Int get() = (scoringResult?.totalScore ?: 0) + cursedPoints
+
+    val cursedPoints: Int get() = cursedItems.sumOf { it.pointsFor(playerCount) }
+
+    /** The largest discard pile the rules allow; more cards than this point to a leftover pile. */
+    val discardMax: Int get() = HandRules.discardMax(newSuits, playerCount)
+
+    /** Only the Undead (new suits) score the discard pile. */
+    val showDiscard: Boolean get() = newSuits || discardCards.isNotEmpty()
 
     val filledCards: List<CardDefinition>
         get() = slots.mapNotNull { (it as? CardSlot.Filled)?.card }
 
-    /** A favorite may only be saved from a full hand (Phase 22; 8+ cards with the new suits). */
+    /** Any hand with cards may be saved as a favorite. */
     val canSaveFavorite: Boolean
-        get() = filledCards.size >= HandRules.minHand(newSuits)
-
-    /** Whether the hand holds its required cards (drives the auto-advance out of KartenPick). */
-    val isHandComplete: Boolean
-        get() = filledCards.size >= HandRules.minHand(newSuits)
+        get() = filledCards.isNotEmpty()
 
     /** Whether the current hand is currently persisted as a favorite (drives the star toggle). */
     val isFavorite: Boolean get() = favoriteId != null
@@ -110,8 +150,13 @@ data class SandboxUiState(
     val necromancerCard: CardDefinition?
         get() = filledCards.firstOrNull { it.jokerType == JokerType.NECROMANCER }
 
-    val necromancerInHand: Boolean
-        get() = necromancerCard != null
+    /**
+     * The Necromancer whose pull was chosen in the app, as in a hand taken over from a round. Otherwise
+     * the pull was made at the table and the pulled card is one of the hand cards, so the Sandbox
+     * neither offers nor asks for another.
+     */
+    val pullingNecromancer: CardDefinition?
+        get() = necromancerCard?.takeIf { jokerAssignments[it.key]?.targetCardKey != null }
 }
 
 class SandboxViewModel(
@@ -124,6 +169,8 @@ class SandboxViewModel(
     private val gameRepo: GameRepository?,
     private val profileRepo: ProfileRepository?,
     private val favoriteRepo: SandboxFavoriteRepository?,
+    /** The cursed items to choose from. */
+    val allCursedItems: List<CursedItem> = emptyList(),
 ) : ViewModel() {
 
     /** The sandbox's card pool (base, or with the expansion's new suits). */
@@ -171,11 +218,6 @@ class SandboxViewModel(
 
         val orderedEntries = saved.cards.sortedBy { it.position }
         val cards = orderedEntries.mapNotNull { cardLookup.getByKey(it.cardKey) }
-        val slotCount = slotCountFor(game.newSuitsEnabled)
-        val slots = MutableList<CardSlot>(slotCount) { CardSlot.Empty }
-        cards.forEachIndexed { idx, card ->
-            if (idx < slotCount) slots[idx] = CardSlot.Filled(card)
-        }
         val playerCount = gRepo.getParticipants(data.gameId).size
 
         // Every chosen target — substitution jokers, Island/Fountain and the Necromancer pull — is
@@ -202,7 +244,7 @@ class SandboxViewModel(
 
         _uiState.update { state ->
             state.copy(
-                slots = slots,
+                slots = handSlots(cards),
                 jokerAssignments = jokerAssignments,
                 discardCards = discardCards,
                 discardScanned = round.discardScanned,
@@ -285,6 +327,14 @@ class SandboxViewModel(
     private fun SandboxUiState.toSnapshot(): HandSnapshot = HandSnapshot(
         slotKeys = slots.map { (it as? CardSlot.Filled)?.card?.key },
         jokerAssignments = jokerAssignments,
+        table = SandboxTable(
+            newSuits = newSuits,
+            playerCount = playerCount,
+            cursedItemsEnabled = cursedItemsEnabled,
+            cursedItems = cursedItems,
+            discardCards = discardCards,
+            discardScanned = discardScanned,
+        ),
     )
 
     private fun SandboxUiState.toFavoriteCards(): List<FavoriteCard> =
@@ -300,11 +350,9 @@ class SandboxViewModel(
         }
 
     private fun SandboxFavorite.toSnapshot(): HandSnapshot {
-        val slotCount = slotCountFor(handCards.any { JokerTargets.isExpansion(it.cardKey) })
-        val slotKeys = MutableList<String?>(slotCount) { null }
+        val slotKeys = handCards.sortedBy { it.position }.map { it.cardKey }
         val assignments = mutableMapOf<String, JokerAssignment>()
         handCards.forEach { fav ->
-            if (fav.position in 0 until slotCount) slotKeys[fav.position] = fav.cardKey
             if (fav.jokerTargetCardKey != null || fav.jokerTargetSuit != null) {
                 assignments[fav.cardKey] = JokerAssignment(
                     jokerKey = fav.cardKey,
@@ -318,18 +366,19 @@ class SandboxViewModel(
 
     private fun SandboxUiState.applySnapshot(snapshot: HandSnapshot): SandboxUiState {
         // A hand holding expansion cards switches the sandbox to the new suits (Phase 30).
-        val snapshotNewSuits = newSuits || snapshot.slotKeys.any { it != null && JokerTargets.isExpansion(it) }
-        val slotCount = slotCountFor(snapshotNewSuits)
-        val slots = snapshot.slotKeys.take(slotCount).map { key ->
-            val card = key?.let { cardLookup.getByKey(it) }
-            if (card != null) CardSlot.Filled(card) else CardSlot.Empty
-        }
-        val padded = (slots + List(slotCount) { CardSlot.Empty }).take(slotCount)
+        val table = snapshot.table
+        val snapshotNewSuits = (table?.newSuits ?: newSuits) || snapshot.slotKeys.any { it != null && JokerTargets.isExpansion(it) }
+        val snapshotCursedItems = table?.cursedItemsEnabled ?: cursedItemsEnabled
         return copy(
             newSuits = snapshotNewSuits,
-            slots = padded,
+            slots = handSlots(snapshot.slotKeys.mapNotNull { key -> key?.let { cardLookup.getByKey(it) } }),
             jokerAssignments = snapshot.jokerAssignments,
             originBanner = null,
+            playerCount = table?.playerCount ?: playerCount,
+            cursedItemsEnabled = snapshotCursedItems,
+            cursedItems = table?.cursedItems ?: cursedItems,
+            discardCards = table?.discardCards ?: discardCards,
+            discardScanned = table?.discardScanned ?: discardScanned,
         ).unlinkFavorite().pruneStaleSelections().recomputeScore()
     }
 
@@ -344,32 +393,62 @@ class SandboxViewModel(
         _uiState.update { state ->
             if (slotIndex !in state.slots.indices) return@update state
             val newSlots = state.slots.toMutableList().also { it[slotIndex] = CardSlot.Filled(card) }
-            state.copy(slots = newSlots).unlinkFavorite().pruneStaleSelections().recomputeScore()
+            state.copy(slots = newSlots.normalized()).unlinkFavorite().pruneStaleSelections().recomputeScore()
         }
     }
 
     /**
      * Replaces the whole hand with the cards recognised in a photo. It is a new hand, so everything
-     * tied to the previous one (joker choices, name, favorite link, round origin) goes, as in [reset].
-     * Cards beyond the slot count are dropped; slots the photo did not fill stay empty to be picked.
+     * tied to the previous one (joker choices, used cursed items, name, favorite link, round origin)
+     * goes. The discard pile stays: the players of a round share it, so their hands can be photographed
+     * one after the other.
+     * A card the photo missed is added in the empty slot at the end.
      */
     fun setCardsFromScan(cards: List<CardDefinition>) {
         _uiState.update { state ->
             SandboxUiState(
-                slots = List(slotCountFor(state.newSuits)) { index ->
-                    cards.getOrNull(index)?.let { CardSlot.Filled(it) } ?: CardSlot.Empty
-                },
+                slots = handSlots(cards),
                 newSuits = state.newSuits,
                 playerCount = state.playerCount,
-            ).recomputeScore()
+                cursedItemsEnabled = state.cursedItemsEnabled,
+                discardCards = state.discardCards,
+                discardScanned = state.discardScanned,
+            ).pruneStaleSelections().recomputeScore()
         }
+    }
+
+    /**
+     * Adds the cards recognised in a photo to the discard pile. It adds instead of replacing because a
+     * full pile may take more than one photo.
+     */
+    fun addDiscardFromScan(cards: List<CardDefinition>) = editDiscard { it + cards }
+
+    fun addDiscardCard(card: CardDefinition) = editDiscard { it + card }
+
+    fun replaceDiscardCard(oldKey: String, card: CardDefinition) =
+        editDiscard { pile -> pile.map { if (it.key == oldKey) card else it } }
+
+    fun removeDiscardCard(key: String) = editDiscard { pile -> pile.filter { it.key != key } }
+
+    fun clearDiscard() = editDiscard { emptyList() }
+
+    private fun editDiscard(edit: (List<CardDefinition>) -> List<CardDefinition>) {
+        _uiState.update { state ->
+            state.withDiscard(edit(state.discardCards)).pruneStaleSelections().recomputeScore()
+        }
+    }
+
+    /** An empty pile counts as unknown, so the Necromancer may then pull any eligible card again. */
+    private fun SandboxUiState.withDiscard(cards: List<CardDefinition>): SandboxUiState {
+        val distinct = cards.distinctBy { it.key }
+        return copy(discardCards = distinct, discardScanned = distinct.isNotEmpty())
     }
 
     fun clearSlot(slotIndex: Int) {
         _uiState.update { state ->
             if (slotIndex !in state.slots.indices) return@update state
             val newSlots = state.slots.toMutableList().also { it[slotIndex] = CardSlot.Empty }
-            state.copy(slots = newSlots).unlinkFavorite().pruneStaleSelections().recomputeScore()
+            state.copy(slots = newSlots.normalized()).unlinkFavorite().pruneStaleSelections().recomputeScore()
         }
     }
 
@@ -400,15 +479,32 @@ class SandboxViewModel(
         _uiState.update { state ->
             if (state.newSuits == enabled) return@update state
             val poolKeys = cardLookup.cardsFor(enabled).map { it.key }.toSet()
-            val kept = state.slots.map { slot ->
-                val card = (slot as? CardSlot.Filled)?.card
-                if (card != null && card.key in poolKeys) slot else CardSlot.Empty
-            }
-            val slotCount = slotCountFor(enabled)
-            val filled = kept.filterIsInstance<CardSlot.Filled>()
-            val resized = (filled + List(slotCount) { CardSlot.Empty }).take(slotCount)
-            state.copy(newSuits = enabled, slots = resized)
+            val kept = state.filledCards.filter { it.key in poolKeys }
+            val discard = state.discardCards.filter { it.key in poolKeys }
+            state.copy(newSuits = enabled, slots = handSlots(kept))
+                .let { if (discard.size == it.discardCards.size) it else it.withDiscard(discard) }
                 .unlinkFavorite().pruneStaleSelections().recomputeScore()
+        }
+    }
+
+    /** Closes the gap a removed card left and keeps the one empty slot at the end. */
+    private fun List<CardSlot>.normalized(): List<CardSlot> =
+        handSlots(filterIsInstance<CardSlot.Filled>().map { it.card })
+
+    /** Switches the cursed items on or off for this hand. Off forgets the used ones. */
+    fun setCursedItemsEnabled(enabled: Boolean) {
+        _uiState.update { state ->
+            if (state.cursedItemsEnabled == enabled) state
+            else state.copy(cursedItemsEnabled = enabled, cursedItems = emptyList())
+        }
+    }
+
+    /** Marks a cursed item as used by the player, or takes it back. */
+    fun toggleCursedItem(key: String) {
+        _uiState.update { state ->
+            if (!state.cursedItemsEnabled) return@update state
+            val item = allCursedItems.firstOrNull { it.key == key } ?: return@update state
+            state.copy(cursedItems = if (item in state.cursedItems) state.cursedItems - item else state.cursedItems + item)
         }
     }
 
@@ -417,11 +513,11 @@ class SandboxViewModel(
         _uiState.update { it.copy(playerCount = count.coerceIn(2, 6)).recomputeScore() }
     }
 
-    private fun slotCountFor(newSuits: Boolean): Int = HandRules.slotCount(newSuits, cursedItems = false)
-
     fun applyOptimal() {
         val current = _uiState.value
-        val seed = current.toScoringInput()
+        // An unknown discard pile keeps the solver from pulling a card for the Necromancer: the pull is
+        // made at the table, before the hand is entered, so only a pick made by hand counts.
+        val seed = current.toScoringInput().copy(discardScanned = false)
         _uiState.update { it.copy(optimalRunning = true) }
         viewModelScope.launch {
             val best = withContext(Dispatchers.Default) { optimalSolver.findOptimal(seed) }
@@ -436,7 +532,13 @@ class SandboxViewModel(
     }
 
     fun reset() {
-        _uiState.update { SandboxUiState(newSuits = it.newSuits, playerCount = it.playerCount, slots = List(slotCountFor(it.newSuits)) { CardSlot.Empty }) }
+        _uiState.update {
+            SandboxUiState(
+                newSuits = it.newSuits,
+                playerCount = it.playerCount,
+                cursedItemsEnabled = it.cursedItemsEnabled,
+            )
+        }
     }
 
     private fun SandboxUiState.toScoringInput(): ScoringInput = ScoringInput(
@@ -455,14 +557,25 @@ class SandboxViewModel(
     }
 
     /**
-     * Drops joker/choice references that no longer match any card in the slots.
-     * Called whenever the hand composition changes.
+     * Drops joker/choice references that no longer match any card in the slots, and keeps the discard
+     * pile consistent with the hand. Called whenever the hand or the discard pile changes.
      */
     private fun SandboxUiState.pruneStaleSelections(): SandboxUiState {
         val handKeys = filledCards.map { it.key }.toSet()
         // Every assignment (jokers, Island, Fountain, Necromancer) is keyed by its hand card and
         // prunes away once that card leaves the hand.
-        return copy(jokerAssignments = jokerAssignments.filterKeys { it in handKeys })
+        val assignments = jokerAssignments.filterKeys { it in handKeys }
+        // Each card exists once, so a card that is now in the hand no longer lies in the discard pile.
+        val discard = discardCards.filter { it.key !in handKeys }
+        val state = if (discard.size == discardCards.size) this else withDiscard(discard)
+        // The Necromancer can only have pulled a card that lies in the pile, once the pile is known.
+        val discardKeys = discard.map { it.key }.toSet()
+        val necromancerKey = necromancerCard?.key
+        return state.copy(
+            jokerAssignments = assignments.filter { (key, assignment) ->
+                key != necromancerKey || !state.discardScanned || assignment.targetCardKey in discardKeys
+            },
+        )
     }
 
     class Factory(
@@ -475,6 +588,7 @@ class SandboxViewModel(
         private val gameRepo: GameRepository? = null,
         private val profileRepo: ProfileRepository? = null,
         private val favoriteRepo: SandboxFavoriteRepository? = null,
+        private val cursedItemLookup: CursedItemLookup? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
@@ -488,6 +602,7 @@ class SandboxViewModel(
                 gameRepo = gameRepo,
                 profileRepo = profileRepo,
                 favoriteRepo = favoriteRepo,
+                allCursedItems = cursedItemLookup?.getAll().orEmpty(),
             ) as T
         }
     }

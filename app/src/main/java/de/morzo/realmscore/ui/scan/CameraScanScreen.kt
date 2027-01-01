@@ -327,14 +327,17 @@ fun CameraScanScreen(
     }
 }
 
-/** Frames large enough to read the titles of a whole hand, and only the newest one. */
+/**
+ * Only the newest frame, large enough to read the titles of a whole hand: in smaller ones ML Kit drops
+ * parts of a title ("Dark Queen" became "Queen"). CameraX takes less where the camera can't deliver it.
+ */
 private fun buildAnalysis(): ImageAnalysis = ImageAnalysis.Builder()
     .setResolutionSelector(
         ResolutionSelector.Builder()
             .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
             .setResolutionStrategy(
                 ResolutionStrategy(
-                    PixelSize(1440, 1080),
+                    PixelSize(1920, 1440),
                     ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
                 ),
             )

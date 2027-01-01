@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Brazilian Portuguese. Card types, card names and rule terms follow the printed Brazilian cards. -->
 <resources>
-    <string name="app_name">RealmScore</string>
+    <string name="app_name">RealmLens</string>
     <string name="onboarding_headline">Boas-vindas!</string>
     <string name="onboarding_body">Este app ajuda você a marcar os pontos do Fantasy Realms. Para começar, qual é o seu nome?</string>
     <string name="onboarding_name_label">Seu nome</string>
@@ -446,7 +446,7 @@
     <string name="backup_import_error_invalid">Não foi possível ler o arquivo.</string>
     <string name="backup_export_error">Não foi possível criar o backup.</string>
     <string name="backup_share_title">Compartilhar backup</string>
-    <string name="backup_filename">realmscore_backup_%1$s.json</string>
+    <string name="backup_filename">realmlens_backup_%1$s.json</string>
     <string name="settings_manage_profiles">Gerenciar perfis</string>
     <string name="profile_management_title">Perfis</string>
     <string name="profile_management_empty">Nenhum perfil criado ainda.</string>
@@ -484,7 +484,9 @@
     <string name="profile_dialog_cancel">Cancelar</string>
     <string name="action_close">Fechar</string>
     <string name="about_version">Versão %1$s</string>
-    <string name="about_license">Licença: GPL-3.0</string>
+    <string name="about_fork">O RealmLens é uma versão modificada (fork) do RealmScore, de Bastian Setter, adaptada por Leonardo.</string>
+    <string name="about_license">Licença: GPL-3.0-or-later</string>
+    <string name="about_source">Código-fonte</string>
     <string name="about_disclaimer">Este app é um projeto de fã e não tem ligação com a WizKids nem com a Strohmann Games.</string>
     <string name="about_translation_note">A expansão “The Cursed Hoard” não foi lançada no Brasil. Os nomes e termos dela em português (como “Forasteiros”) são uma tradução livre, não oficial.</string>
     <string name="username_change_title">Mudar nome de usuário</string>

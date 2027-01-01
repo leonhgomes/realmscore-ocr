@@ -50,6 +50,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
@@ -585,6 +590,8 @@ private fun DataSection(
     }
 }
 
+private const val SOURCE_URL = "https://github.com/leonhgomes/realmscore-ocr"
+
 @Composable
 private fun AboutSection() {
     val context = LocalContext.current
@@ -601,10 +608,30 @@ private fun AboutSection() {
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(4.dp))
+            // The GPL asks a modified version to say so and to point to its source.
+            Text(
+                text = stringResource(R.string.about_fork),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.about_license),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val sourceLabel = stringResource(R.string.about_source)
+            Text(
+                text = buildAnnotatedString {
+                    withLink(
+                        LinkAnnotation.Url(
+                            SOURCE_URL,
+                            TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary)),
+                        ),
+                    ) { append(sourceLabel) }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(vertical = 8.dp),
             )
             Spacer(Modifier.height(12.dp))
             Text(

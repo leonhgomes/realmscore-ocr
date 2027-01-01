@@ -1,33 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- RealmLens: a hand of cards inside a camera lens. Stays within the 66dp safe zone of adaptive icons. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Three stylized fanned cards. Centered in 108x108 viewport.
-         Safe-zone for adaptive icon is ~66x66 around center. -->
-    <group
-        android:pivotX="54"
-        android:pivotY="62"
-        android:rotation="-18">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M40,40 L52,40 L52,76 L40,76 Z" />
+    <path android:fillColor="#F2B84B" android:pathData="M24,54 A30,30 0 1 1 84,54 A30,30 0 1 1 24,54 Z" />
+    <path android:fillColor="#3B0E16" android:pathData="M29,54 A25,25 0 1 1 79,54 A25,25 0 1 1 29,54 Z" />
+    <group android:pivotX="54" android:pivotY="66" android:rotation="-16">
+        <path android:fillColor="#E58F7B" android:pathData="M47.5,39 H60.5 A2.5,2.5 0 0 1 63,41.5 V63.5 A2.5,2.5 0 0 1 60.5,66 H47.5 A2.5,2.5 0 0 1 45,63.5 V41.5 A2.5,2.5 0 0 1 47.5,39 Z" />
     </group>
-    <group
-        android:pivotX="54"
-        android:pivotY="62"
-        android:rotation="0">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M48,36 L60,36 L60,72 L48,72 Z" />
+    <group android:pivotX="54" android:pivotY="66" android:rotation="16">
+        <path android:fillColor="#E58F7B" android:pathData="M47.5,39 H60.5 A2.5,2.5 0 0 1 63,41.5 V63.5 A2.5,2.5 0 0 1 60.5,66 H47.5 A2.5,2.5 0 0 1 45,63.5 V41.5 A2.5,2.5 0 0 1 47.5,39 Z" />
     </group>
-    <group
-        android:pivotX="54"
-        android:pivotY="62"
-        android:rotation="18">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M56,40 L68,40 L68,76 L56,76 Z" />
-    </group>
+    <path android:fillColor="#FFF6E0" android:pathData="M47.5,38 H60.5 A2.5,2.5 0 0 1 63,40.5 V63.5 A2.5,2.5 0 0 1 60.5,66 H47.5 A2.5,2.5 0 0 1 45,63.5 V40.5 A2.5,2.5 0 0 1 47.5,38 Z" />
+    <path android:fillColor="#7A1F2B" android:pathData="M54,45 L56,50 L61,52 L56,54 L54,59 L52,54 L47,52 L52,50 Z" />
+    <path android:strokeColor="#FFF6E0" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M36,45 A20.5,20.5 0 0 1 43,36.5" />
 </vector>

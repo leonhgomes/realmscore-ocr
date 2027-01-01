@@ -375,6 +375,8 @@
     <string name="settings_default_round_count">Número de rodadas padrão</string>
     <string name="settings_discard_capture_enabled">Registrar o descarte</string>
     <string name="settings_discard_capture_enabled_desc">Quando ativado, a área de descarte é registrada como se fosse um jogador (obrigatório antes de revelar os pontos).</string>
+    <string name="settings_expansion_enabled">Jogar com a expansão</string>
+    <string name="settings_expansion_enabled_desc">Usa as cartas da expansão The Cursed Hoard. Desligue para jogar só com o jogo básico.</string>
     <string name="settings_picker_search_enabled">Mostrar busca ao escolher cartas</string>
     <string name="settings_camera_scan_enabled">Ler cartas com a câmera</string>
     <string name="settings_camera_scan_enabled_desc">Quando ativado, uma mão vazia abre a câmera em vez da escolha manual. As cartas reconhecidas podem ser corrigidas depois.</string>
@@ -543,7 +545,6 @@
     <string name="cursed_items_total">Itens: %1$s</string>
     <string name="cursed_items_none">Nenhum</string>
     <string name="hand_optional_slot">opcional</string>
-    <string name="sandbox_new_suits_toggle">Novos tipos</string>
     <string name="sandbox_player_count">Jogadores: %1$d</string>
     <string name="sandbox_hand_count">%1$d cartas na mão</string>
     <string name="sandbox_show_points">Mostrar pontos</string>

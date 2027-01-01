@@ -25,12 +25,14 @@ import de.morzo.realmscore.domain.scoring.ScoringInput
 import de.morzo.realmscore.domain.scoring.ScoringResult
 import de.morzo.realmscore.domain.scoring.solver.OptimalSolver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,7 +86,6 @@ data class HandSnapshot(
 data class SandboxTable(
     val newSuits: Boolean,
     val playerCount: Int,
-    val cursedItemsEnabled: Boolean,
     val cursedItems: List<CursedItem>,
     val discardCards: List<CardDefinition>,
     val discardScanned: Boolean,
@@ -108,13 +109,16 @@ data class SandboxUiState(
     val favoriteId: String? = null,
     val favoriteNumber: Int? = null,
     val handName: String? = null,
-    /** Phase 30: sandbox plays with the expansion's new suits (own switch, independent of Settings). */
-    val newSuits: Boolean = false,
-    /** Phase 30: player count assumed for the Dschinn (+10 per opponent). */
+    /** The expansion switch in Options, which every new hand follows. */
+    val expansionEnabled: Boolean = true,
+    /**
+     * Whether this hand is played with the expansion's cards. Differs from [expansionEnabled] only for
+     * a hand that brings its own mode: a favorite with expansion cards, or one from a round.
+     */
+    val newSuits: Boolean = expansionEnabled,
+    /** Player count assumed for the Dschinn (+10 per opponent) and the Spyglass. */
     val playerCount: Int = SANDBOX_DEFAULT_PLAYERS,
-    /** Whether this hand is played with the expansion's cursed items. */
-    val cursedItemsEnabled: Boolean = false,
-    /** The cursed items the player used; always empty while [cursedItemsEnabled] is off. */
+    /** The cursed items the player used. They count with either setting of the expansion switch. */
     val cursedItems: List<CursedItem> = emptyList(),
 ) {
     /** Cards plus cursed items. */
@@ -171,6 +175,8 @@ class SandboxViewModel(
     private val favoriteRepo: SandboxFavoriteRepository?,
     /** The cursed items to choose from. */
     val allCursedItems: List<CursedItem> = emptyList(),
+    /** The expansion switch in Options; null for a compare hand, which keeps the mode it was opened with. */
+    private val expansionSetting: Flow<Boolean>? = null,
 ) : ViewModel() {
 
     /** The sandbox's card pool (base, or with the expansion's new suits). */
@@ -186,6 +192,9 @@ class SandboxViewModel(
     val favoriteSaved: SharedFlow<Int> = _favoriteSaved.asSharedFlow()
 
     init {
+        expansionSetting?.let { setting ->
+            viewModelScope.launch { setting.collect(::setExpansionEnabled) }
+        }
         when (val data = launchData) {
             is SandboxLaunchData.Empty -> Unit
             is SandboxLaunchData.FromRound -> {
@@ -202,7 +211,16 @@ class SandboxViewModel(
         }
     }
 
+    /**
+     * Makes sure the switch is known before a saved hand is loaded. Arriving later, it would count as
+     * changed by the user and take the hand's expansion cards away.
+     */
+    private suspend fun awaitExpansionSetting() {
+        expansionSetting?.let { setExpansionEnabled(it.first()) }
+    }
+
     private suspend fun loadFromRound(data: SandboxLaunchData.FromRound) {
+        awaitExpansionSetting()
         val handRepo = handCardRepo ?: return clearLoading()
         val rRepo = roundRepo ?: return clearLoading()
         val gRepo = gameRepo ?: return clearLoading()
@@ -261,6 +279,7 @@ class SandboxViewModel(
     }
 
     private suspend fun loadFromFavorite(favoriteId: String) {
+        awaitExpansionSetting()
         val repo = favoriteRepo ?: return clearLoading()
         val favorite = repo.getById(favoriteId) ?: return clearLoading()
         _uiState.update {
@@ -330,7 +349,6 @@ class SandboxViewModel(
         table = SandboxTable(
             newSuits = newSuits,
             playerCount = playerCount,
-            cursedItemsEnabled = cursedItemsEnabled,
             cursedItems = cursedItems,
             discardCards = discardCards,
             discardScanned = discardScanned,
@@ -365,17 +383,15 @@ class SandboxViewModel(
     }
 
     private fun SandboxUiState.applySnapshot(snapshot: HandSnapshot): SandboxUiState {
-        // A hand holding expansion cards switches the sandbox to the new suits (Phase 30).
+        // A hand holding expansion cards is played with the new suits, whatever the switch says.
         val table = snapshot.table
-        val snapshotNewSuits = (table?.newSuits ?: newSuits) || snapshot.slotKeys.any { it != null && JokerTargets.isExpansion(it) }
-        val snapshotCursedItems = table?.cursedItemsEnabled ?: cursedItemsEnabled
+        val snapshotNewSuits = (table?.newSuits ?: expansionEnabled) || snapshot.slotKeys.any { it != null && JokerTargets.isExpansion(it) }
         return copy(
             newSuits = snapshotNewSuits,
             slots = handSlots(snapshot.slotKeys.mapNotNull { key -> key?.let { cardLookup.getByKey(it) } }),
             jokerAssignments = snapshot.jokerAssignments,
             originBanner = null,
             playerCount = table?.playerCount ?: playerCount,
-            cursedItemsEnabled = snapshotCursedItems,
             cursedItems = table?.cursedItems ?: cursedItems,
             discardCards = table?.discardCards ?: discardCards,
             discardScanned = table?.discardScanned ?: discardScanned,
@@ -408,12 +424,10 @@ class SandboxViewModel(
         _uiState.update { state ->
             SandboxUiState(
                 slots = handSlots(cards),
-                newSuits = state.newSuits,
+                expansionEnabled = state.expansionEnabled,
                 playerCount = state.playerCount,
-                cursedItemsEnabled = state.cursedItemsEnabled,
-                discardCards = state.discardCards,
-                discardScanned = state.discardScanned,
-            ).pruneStaleSelections().recomputeScore()
+            ).withDiscard(state.discardCards.inEdition(state.expansionEnabled))
+                .pruneStaleSelections().recomputeScore()
         }
     }
 
@@ -471,38 +485,35 @@ class SandboxViewModel(
     }
 
     /**
-     * Phase 30: switch the sandbox between the base game and the expansion's new suits. Cards that
-     * are not part of the new pool (expansion cards when switching off, replaced base cards when
-     * switching on) are removed and the slot count follows the hand size.
+     * Follows the expansion switch in Options. The hand and the discard pile change with it: cards both
+     * games have become the edition of the new mode, and cards that only the expansion has go when it is
+     * switched off. Joker choices go too, as they may point to a card or suit the new mode lacks.
+     * Only an actual change touches the hand.
      */
-    fun setNewSuits(enabled: Boolean) {
+    fun setExpansionEnabled(enabled: Boolean) {
         _uiState.update { state ->
-            if (state.newSuits == enabled) return@update state
-            val poolKeys = cardLookup.cardsFor(enabled).map { it.key }.toSet()
-            val kept = state.filledCards.filter { it.key in poolKeys }
-            val discard = state.discardCards.filter { it.key in poolKeys }
-            state.copy(newSuits = enabled, slots = handSlots(kept))
-                .let { if (discard.size == it.discardCards.size) it else it.withDiscard(discard) }
+            if (state.expansionEnabled == enabled) return@update state
+            val switched = state.copy(expansionEnabled = enabled)
+            if (state.newSuits == enabled) return@update switched
+            switched.copy(
+                newSuits = enabled,
+                slots = handSlots(state.filledCards.inEdition(enabled)),
+                jokerAssignments = emptyMap(),
+            ).withDiscard(state.discardCards.inEdition(enabled))
                 .unlinkFavorite().pruneStaleSelections().recomputeScore()
         }
     }
+
+    private fun List<CardDefinition>.inEdition(newSuits: Boolean): List<CardDefinition> =
+        mapNotNull { cardLookup.editionFor(it, newSuits) }
 
     /** Closes the gap a removed card left and keeps the one empty slot at the end. */
     private fun List<CardSlot>.normalized(): List<CardSlot> =
         handSlots(filterIsInstance<CardSlot.Filled>().map { it.card })
 
-    /** Switches the cursed items on or off for this hand. Off forgets the used ones. */
-    fun setCursedItemsEnabled(enabled: Boolean) {
-        _uiState.update { state ->
-            if (state.cursedItemsEnabled == enabled) state
-            else state.copy(cursedItemsEnabled = enabled, cursedItems = emptyList())
-        }
-    }
-
     /** Marks a cursed item as used by the player, or takes it back. */
     fun toggleCursedItem(key: String) {
         _uiState.update { state ->
-            if (!state.cursedItemsEnabled) return@update state
             val item = allCursedItems.firstOrNull { it.key == key } ?: return@update state
             state.copy(cursedItems = if (item in state.cursedItems) state.cursedItems - item else state.cursedItems + item)
         }
@@ -534,9 +545,8 @@ class SandboxViewModel(
     fun reset() {
         _uiState.update {
             SandboxUiState(
-                newSuits = it.newSuits,
+                expansionEnabled = it.expansionEnabled,
                 playerCount = it.playerCount,
-                cursedItemsEnabled = it.cursedItemsEnabled,
             )
         }
     }
@@ -589,6 +599,7 @@ class SandboxViewModel(
         private val profileRepo: ProfileRepository? = null,
         private val favoriteRepo: SandboxFavoriteRepository? = null,
         private val cursedItemLookup: CursedItemLookup? = null,
+        private val expansionSetting: Flow<Boolean>? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
@@ -603,6 +614,7 @@ class SandboxViewModel(
                 profileRepo = profileRepo,
                 favoriteRepo = favoriteRepo,
                 allCursedItems = cursedItemLookup?.getAll().orEmpty(),
+                expansionSetting = expansionSetting,
             ) as T
         }
     }

@@ -116,6 +116,7 @@ fun SandboxScreen(
             profileRepo = container.profileRepository,
             favoriteRepo = container.sandboxFavoriteRepository,
             cursedItemLookup = container.cursedItemLookup,
+            expansionSetting = container.settingsRepository.expansionEnabled,
         ),
     ),
 ) {
@@ -239,10 +240,12 @@ fun SandboxScreen(
                 maxCards = when {
                     !container.cardScanner.usesFanLayout -> SANDBOX_SCAN_LIMIT
                     // The fan engine lays out its guide for the expected number of cards.
-                    scanTarget == ScanTarget.Hand -> HandRules.slotCount(state.newSuits, state.cursedItemsEnabled)
+                    scanTarget == ScanTarget.Hand ->
+                        HandRules.slotCount(state.expansionEnabled, state.cursedItems.isNotEmpty())
                     else -> state.discardMax
                 },
-                newSuits = state.newSuits,
+                // A hand photo starts a new hand, which follows the switch in Options.
+                newSuits = if (scanTarget == ScanTarget.Hand) state.expansionEnabled else state.newSuits,
                 entryKey = entryKey,
                 // A hand photo replaces the whole hand, so no card is taken yet. What lies in the hand
                 // can't lie in the discard pile.
@@ -289,17 +292,6 @@ fun SandboxScreen(
                     .imePadding()
                     .padding(16.dp),
             ) {
-                SandboxExpansionRow(
-                    newSuits = state.newSuits,
-                    playerCount = state.playerCount,
-                    showPlayerCount = false,
-                    onNewSuitsChange = viewModel::setNewSuits,
-                    onPlayerCountChange = viewModel::setPlayerCount,
-                )
-                SandboxCursedItemsSwitch(
-                    enabled = state.cursedItemsEnabled,
-                    onEnabledChange = viewModel::setCursedItemsEnabled,
-                )
                 Button(onClick = { openCamera(ScanTarget.Hand) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(
                         imageVector = Icons.Default.CameraAlt,
@@ -317,7 +309,7 @@ fun SandboxScreen(
                 OverlappingHandStack(
                     // Empty places up to a usual hand, so the fan does not spread anew with every card.
                     slots = state.slots + List(
-                        (HandRules.slotCount(state.newSuits, state.cursedItemsEnabled) - state.slots.size)
+                        (HandRules.slotCount(state.newSuits, state.cursedItems.isNotEmpty()) - state.slots.size)
                             .coerceAtLeast(0),
                     ) { CardSlot.Empty },
                     currentSlot = targetSlot,
@@ -351,23 +343,10 @@ fun SandboxScreen(
                     OriginBannerCard(banner = banner, onDismiss = viewModel::reset)
                 }
 
-                SandboxExpansionRow(
-                    newSuits = state.newSuits,
+                HandSummaryRow(
+                    cardCount = state.filledCards.size,
                     playerCount = state.playerCount,
-                    // The Spyglass costs more with two players.
-                    showPlayerCount = state.newSuits || state.cursedItemsEnabled,
-                    onNewSuitsChange = viewModel::setNewSuits,
                     onPlayerCountChange = viewModel::setPlayerCount,
-                )
-                SandboxCursedItemsSwitch(
-                    enabled = state.cursedItemsEnabled,
-                    onEnabledChange = viewModel::setCursedItemsEnabled,
-                )
-
-                Text(
-                    text = stringResource(R.string.sandbox_hand_count, state.filledCards.size),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 HandSlotsRow(
                     slots = state.slots,
@@ -393,17 +372,15 @@ fun SandboxScreen(
                     },
                 )
 
-                if (state.cursedItemsEnabled) {
-                    SandboxCursedItemsSection(
-                        allItems = viewModel.allCursedItems,
-                        selected = state.cursedItems,
-                        points = state.cursedPoints,
-                        playerCount = state.playerCount,
-                        expanded = cursedItemsExpanded,
-                        onExpandedChange = { cursedItemsExpanded = it },
-                        onToggle = viewModel::toggleCursedItem,
-                    )
-                }
+                SandboxCursedItemsSection(
+                    allItems = viewModel.allCursedItems,
+                    selected = state.cursedItems,
+                    points = state.cursedPoints,
+                    playerCount = state.playerCount,
+                    expanded = cursedItemsExpanded,
+                    onExpandedChange = { cursedItemsExpanded = it },
+                    onToggle = viewModel::toggleCursedItem,
+                )
 
                 if (state.showDiscard) {
                     SandboxDiscardSection(
@@ -798,50 +775,29 @@ private fun sandboxViewModelKey(launchData: SandboxLaunchData): String = when (l
 }
 
 /**
- * Phase 30: the sandbox's own expansion switch (new suits) and — with the new suits — the player
- * count the Dschinn scores against. Independent of the Settings defaults.
+ * The size of the hand and the player count, which the Dschinn and the Spyglass score against. Tapping
+ * the player count moves it on, from 2 to 6.
  */
 @Composable
-private fun SandboxExpansionRow(
-    newSuits: Boolean,
+private fun HandSummaryRow(
+    cardCount: Int,
     playerCount: Int,
-    showPlayerCount: Boolean,
-    onNewSuitsChange: (Boolean) -> Unit,
     onPlayerCountChange: (Int) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = stringResource(R.string.sandbox_new_suits_toggle),
+            text = stringResource(R.string.sandbox_hand_count, cardCount),
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        if (showPlayerCount) {
-            androidx.compose.material3.TextButton(
-                onClick = { onPlayerCountChange(if (playerCount >= 6) 2 else playerCount + 1) },
-            ) {
-                Text(stringResource(R.string.sandbox_player_count, playerCount))
-            }
+        androidx.compose.material3.TextButton(
+            onClick = { onPlayerCountChange(if (playerCount >= 6) 2 else playerCount + 1) },
+        ) {
+            Text(stringResource(R.string.sandbox_player_count, playerCount))
         }
-        androidx.compose.material3.Switch(checked = newSuits, onCheckedChange = onNewSuitsChange)
-    }
-}
-
-/** Whether this hand is played with the expansion's cursed items; independent of the Settings default. */
-@Composable
-private fun SandboxCursedItemsSwitch(enabled: Boolean, onEnabledChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.cursed_items_title),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        androidx.compose.material3.Switch(checked = enabled, onCheckedChange = onEnabledChange)
     }
 }

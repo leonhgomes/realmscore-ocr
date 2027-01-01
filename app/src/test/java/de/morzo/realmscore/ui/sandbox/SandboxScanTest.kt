@@ -26,7 +26,7 @@ class SandboxScanTest {
         gameRepo = null,
         profileRepo = null,
         favoriteRepo = null,
-    )
+    ).apply { setExpansionEnabled(false) }
 
     private val baseHand = TestFixture.hand(
         "dragon", "necromancer", "bell_tower", "forest", "rangers", "unicorn", "great_flood",
@@ -60,7 +60,7 @@ class SandboxScanTest {
     @Test
     fun `a hand may have any size`() {
         val vm = viewModel()
-        vm.setNewSuits(true)
+        vm.setExpansionEnabled(true)
         vm.setPlayerCount(3)
         val cards = TestFixture.newSuitsCards.take(12)
         vm.setCardsFromScan(cards)

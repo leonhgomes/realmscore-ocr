@@ -436,6 +436,11 @@
     <string name="camera_scan_flash">Flash</string>
     <string name="camera_scan_recognizing">Recognising cards …</string>
     <string name="camera_scan_hint">Lay the cards side by side in frame and tap the shutter.</string>
+    <string name="camera_scan_hint_live">Hold the camera over the cards. Once all names are right, use them – or take a photo.</string>
+    <plurals name="camera_scan_use_live">
+        <item quantity="one">Use %d card</item>
+        <item quantity="other">Use %d cards</item>
+    </plurals>
     <string name="camera_scan_hint_fan_single">Lay the cards as an overlapping fan (top→bottom) inside the frame – each red title strip visible – then tap the shutter.</string>
     <string name="camera_scan_hint_fan_double">Lay the cards as two side-by-side fans (each top→bottom) inside the frames – each red title strip visible – then tap the shutter.</string>
     <string name="camera_scan_low_light">Too dark – add light or enable the flash.</string>

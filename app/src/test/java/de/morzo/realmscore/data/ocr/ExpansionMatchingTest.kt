@@ -75,4 +75,31 @@ class ExpansionMatchingTest {
             assertTrue("$label ~ ${best.card.key} ${best.score}", best.score < 0.65f)
         }
     }
+
+    @Test
+    fun `a suit label read badly or only in part is no card`() {
+        for (text in listOf("FORAST", "FORASTE", "FORASTEI", "Forasts", "Wlld", "Wld", "Lald", "lizard", "anical")) {
+            val best = matcher.scoredCandidates(text, newSuits = true).firstOrNull() ?: continue
+            assertTrue("$text ~ ${best.card.key} ${best.score}", best.score < 0.65f)
+        }
+    }
+
+    /** Texts ML Kit read from Leonardo's cards, and the second line of a title printed on two. */
+    @Test
+    fun `slightly misread titles still name their card`() {
+        val titles = mapOf(
+            "0 Detamorfo" to "expansion_shapeshifter",
+            "0 Deamorfo" to "expansion_shapeshifter",
+            "10 Dark QLueen" to "expansion_dark_queen",
+            "14 Deatb Knight" to "expansion_death_knight",
+            "Transfiguração" to "book_of_changes",
+            "Floresla" to "forest",
+            "lsland" to "island",
+        )
+        for ((text, key) in titles) {
+            val best = matcher.scoredCandidates(text, newSuits = true).first()
+            assertEquals(text, key, best.card.key)
+            assertTrue("$text ${best.score}", best.score >= 0.65f)
+        }
+    }
 }

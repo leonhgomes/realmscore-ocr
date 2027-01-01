@@ -18,8 +18,7 @@ class CardNameMatcher(private val cardLookup: CardLookup) {
     fun scoredCandidates(ocrText: String, newSuits: Boolean): List<CandidateScore> {
         val needle = StringDistance.normalize(ocrText)
         if (needle.length < MIN_OCR_LENGTH) return emptyList()
-        if (needle in SUIT_LABELS) return emptyList()
-        return cardLookup.cardsFor(newSuits)
+        val candidates = cardLookup.cardsFor(newSuits)
             .map { card ->
                 // Full ratio (not partial): a card name *embedded* in a rule line ("…mit Regensturm…")
                 // must NOT score 100%. The value digits are already dropped by normalize, so the
@@ -29,10 +28,36 @@ class CardNameMatcher(private val cardLookup: CardLookup) {
                 CandidateScore(card, score)
             }
             .sortedByDescending { it.score }
+        val best = candidates.firstOrNull()?.score ?: return emptyList()
+        return if (isSuitLabel(needle, best)) emptyList() else candidates
     }
 
+    /**
+     * Whether [needle] is rather a printed suit label than a card name. Labels also sit on coloured
+     * strips, so the scanner can't always tell them from titles, and a label read badly or only in part
+     * may come close to a name: "Forast…" (Forasteiros) to Forest, "Wlld" (Wild) to Wald. An exact card
+     * name always stays a card, unless it is a whole label.
+     */
+    private fun isSuitLabel(needle: String, cardScore: Float): Boolean =
+        needle in SUIT_LABELS || cardScore < 1f && SUIT_LABELS.any { label ->
+            val score = if (needle.length in MIN_PART_LENGTH until label.length) {
+                StringDistance.bestRatio(needle, label)
+            } else {
+                StringDistance.similarity(needle, label)
+            }
+            score >= cardScore
+        }
+
     private companion object {
-        /** Suit labels printed on the card's side strip that look enough like a name (Island, Wald) to pass. */
-        val SUIT_LABELS = setOf("land", "wild")
+        /** Shorter pieces of a label fit by chance into too many names. */
+        const val MIN_PART_LENGTH = 4
+
+        /** Suit labels on the cards' side strips and paste-ups, English and Brazilian Portuguese, normalized. */
+        val SUIT_LABELS = listOf(
+            "Army", "Artifact", "Beast", "Building", "Flame", "Flood", "Land", "Leader", "Outsider",
+            "Undead", "Weapon", "Weather", "Wild", "Wizard",
+            "Exército", "Artefato", "Animal", "Construção", "Chama", "Inundação", "Terreno", "Líder",
+            "Forasteiros", "Morto-vivo", "Arma", "Clima", "Coringa", "Mago",
+        ).map(StringDistance::normalize).toSet()
     }
 }

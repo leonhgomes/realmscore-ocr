@@ -23,6 +23,8 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
 
     override val usesFanLayout: Boolean = false
 
+    override val supportsLive: Boolean = true
+
     private val recognizer: TextRecognizer =
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
@@ -46,11 +48,30 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
         newSuits: Boolean,
     ): ScanReport = analyze(source, rotationDegrees, maxCards, newSuits)
 
+    override suspend fun recognizeFrame(
+        frame: Bitmap,
+        maxCards: Int,
+        newSuits: Boolean,
+        excludedKeys: Set<String>,
+    ): List<LiveCard> =
+        analyze(frame, 0, maxCards, newSuits, bannerOnly = true).regions
+            .mapNotNull { region ->
+                val card = region.bestCard?.takeIf { it.key !in excludedKeys } ?: return@mapNotNull null
+                val bounds = region.bounds ?: return@mapNotNull null
+                LiveCard(
+                    card = card,
+                    centerX = bounds.exactCenterX() / frame.width,
+                    centerY = bounds.exactCenterY() / frame.height,
+                )
+            }
+
     private suspend fun analyze(
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
         newSuits: Boolean,
+        /** Leaves out the whole-image fallback: a running camera sees plenty of text that is no card. */
+        bannerOnly: Boolean = false,
     ): ScanReport = withContext(Dispatchers.Default) {
         val upright = ScanImageOps.rotate(source, rotationDegrees)
         val lines = processOrNull(upright)
@@ -61,7 +82,7 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
         // Title lines (white text on a red banner) vs everything else (dark rule text on white).
         val titleLines = lines.filter { ScanImageOps.redFraction(upright, it.boundingBox!!) >= RED_FRACTION }
         val onBanner = titleLines.isNotEmpty()
-        val source0 = if (onBanner) titleLines else lines
+        val source0 = if (onBanner || bannerOnly) titleLines else lines
         // A floor rejects red-but-not-a-title text (the Artefakt suit label scores ~0.4) and rule
         // lines, while real titles match ~0.9–1.0.
         val floor = if (onBanner) BANNER_FLOOR else WHOLE_IMAGE_FLOOR
@@ -75,7 +96,14 @@ class MlKitCardScanner(private val matcher: CardNameMatcher) : CardScanner {
             if (existing == null || best.score > existing.topScore) {
                 val crop = ScanImageOps.cropRect(upright, line.boundingBox!!)
                 bestPerCard[best.card.key] =
-                    ScanRegion(if (onBanner) "Banner (ML Kit)" else "Zeile (ML Kit)", crop, line.text, 0, candidates)
+                    ScanRegion(
+                        band = if (onBanner) "Banner (ML Kit)" else "Zeile (ML Kit)",
+                        crop = crop,
+                        ocrText = line.text,
+                        confidence = 0,
+                        candidates = candidates,
+                        bounds = line.boundingBox,
+                    )
             }
         }
         val regions = bestPerCard.values.sortedByDescending { it.topScore }.take(maxCards)

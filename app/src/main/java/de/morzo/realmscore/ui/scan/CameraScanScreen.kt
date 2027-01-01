@@ -2,13 +2,21 @@ package de.morzo.realmscore.ui.scan
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.util.Size as PixelSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCase
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
@@ -22,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FlashOff
@@ -38,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,9 +59,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -60,8 +74,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.morzo.realmscore.R
 import de.morzo.realmscore.data.ocr.CardScanner
+import de.morzo.realmscore.data.ocr.LiveCard
 import de.morzo.realmscore.data.ocr.RedBannerDetector
+import de.morzo.realmscore.data.ocr.ScanImageOps
+import de.morzo.realmscore.data.ocr.visibleCrop
 import de.morzo.realmscore.domain.model.CardDefinition
+import de.morzo.realmscore.ui.util.displayName
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
 
 /**
  * Camera card scan (Phase 26), rendered *inside* the caller's scaffold: RoundCaptureScreen (so the
@@ -70,6 +91,9 @@ import de.morzo.realmscore.domain.model.CardDefinition
  * recognised into best-match cards ([onScanComplete]); [onManual] drops to manual entry (also used
  * when the camera permission is denied). No confirmation sheet — correction happens in the player
  * stage.
+ *
+ * With an engine that [supports it][CardScanner.supportsLive] the running camera is read too: the names
+ * appear over the cards, and the user can take that list instead of a photo.
  */
 @Composable
 fun CameraScanScreen(
@@ -126,22 +150,47 @@ fun CameraScanScreen(
     // 1 stack for a 7-card hand, 2 side-by-side stacks for the 10/12 Mittelfeld (mirrors the detector).
     val columns = remember(maxCards) { RedBannerDetector.columnsFor(maxCards) }
 
-    val preview = remember { Preview.Builder().build() }
+    // Preview and analysis share 4:3, so a place in a frame can be mapped to the preview (visibleCrop).
+    val preview = remember {
+        Preview.Builder().setResolutionSelector(
+            ResolutionSelector.Builder()
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                .build(),
+        ).build()
+    }
+    val analysis = remember { if (scanner.supportsLive) buildAnalysis() else null }
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    // Written on the main thread, read on the analysis thread.
+    val viewSize = remember { AtomicReference(IntSize.Zero) }
+    var camera by remember { mutableStateOf<Camera?>(null) }
     val imageCapture = remember { ImageCapture.Builder().build() }
     // The camera is bound to the surrounding screen's lifecycle, which outlives this composable, so
     // release it on leaving. Listeners run in order: a bind still pending is undone as well.
     DisposableEffect(Unit) {
         onDispose {
+            analysis?.clearAnalyzer()
+            analysisExecutor.shutdown()
             val providerFuture = ProcessCameraProvider.getInstance(context)
             providerFuture.addListener({
-                runCatching { providerFuture.get().unbind(preview, imageCapture) }
+                runCatching { providerFuture.get().unbind(*listOfNotNull(preview, imageCapture, analysis).toTypedArray()) }
             }, ContextCompat.getMainExecutor(context))
         }
     }
     var flashOn by remember { mutableStateOf(false) }
-    LaunchedEffect(flashOn) {
-        imageCapture.flashMode =
-            if (flashOn) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+    LaunchedEffect(flashOn, camera) {
+        if (analysis != null) {
+            // Reading the running camera needs steady light, not a flash at the shutter.
+            camera?.cameraControl?.enableTorch(flashOn)
+        } else {
+            imageCapture.flashMode =
+                if (flashOn) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+        }
+    }
+    LaunchedEffect(vm) {
+        analysis?.setAnalyzer(analysisExecutor) { image ->
+            val frame = image.use { if (vm.wantsFrame()) it.visibleFrame(viewSize.get()) else null }
+            if (frame != null) vm.onFrame(frame)
+        }
     }
 
     val capture: () -> Unit = capture@{
@@ -165,22 +214,24 @@ fun CameraScanScreen(
 
     Box(modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().onSizeChanged { viewSize.set(it) },
             factory = { ctx ->
                 val previewView = PreviewView(ctx)
                 val providerFuture = ProcessCameraProvider.getInstance(ctx)
                 providerFuture.addListener({
                     val provider = providerFuture.get()
                     preview.surfaceProvider = previewView.surfaceProvider
-                    runCatching {
+                    fun bind(vararg useCases: UseCase) = runCatching {
                         provider.unbindAll()
-                        provider.bindToLifecycle(
-                            lifecycleOwner,
-                            CameraSelector.DEFAULT_BACK_CAMERA,
-                            preview,
-                            imageCapture,
-                        )
+                        provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, *useCases)
                     }
+                    // A camera that can't serve all three at once still takes photos.
+                    val bound = if (analysis != null) {
+                        bind(preview, imageCapture, analysis).recoverCatching { bind(preview, imageCapture).getOrThrow() }
+                    } else {
+                        bind(preview, imageCapture)
+                    }
+                    camera = bound.getOrNull()
                 }, ContextCompat.getMainExecutor(ctx))
                 previewView
             },
@@ -196,6 +247,8 @@ fun CameraScanScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+
+        LiveCardLabels(cards = state.liveCards, modifier = Modifier.fillMaxSize())
 
         IconButton(
             onClick = { flashOn = !flashOn },
@@ -216,6 +269,7 @@ fun CameraScanScreen(
                 scanner.usesFanLayout && columns >= 2 ->
                     stringResource(R.string.camera_scan_hint_fan_double)
                 scanner.usesFanLayout -> stringResource(R.string.camera_scan_hint_fan_single)
+                analysis != null -> stringResource(R.string.camera_scan_hint_live)
                 else -> stringResource(R.string.camera_scan_hint)
             },
             style = MaterialTheme.typography.bodyMedium,
@@ -235,6 +289,12 @@ fun CameraScanScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (state.liveCards.isNotEmpty()) {
+                Button(onClick = vm::acceptLive) {
+                    val count = state.liveCards.size
+                    Text(pluralStringResource(R.plurals.camera_scan_use_live, count, count))
+                }
+            }
             FloatingActionButton(onClick = capture) {
                 Icon(
                     imageVector = Icons.Filled.CameraAlt,
@@ -266,6 +326,62 @@ fun CameraScanScreen(
         }
     }
 }
+
+/** Frames large enough to read the titles of a whole hand, and only the newest one. */
+private fun buildAnalysis(): ImageAnalysis = ImageAnalysis.Builder()
+    .setResolutionSelector(
+        ResolutionSelector.Builder()
+            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+            .setResolutionStrategy(
+                ResolutionStrategy(
+                    PixelSize(1440, 1080),
+                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                ),
+            )
+            .build(),
+    )
+    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+    .build()
+
+/** The frame turned upright and cut to the part a preview of [view] shows. */
+private fun ImageProxy.visibleFrame(view: IntSize): Bitmap {
+    val upright = ScanImageOps.rotate(toBitmap(), imageInfo.rotationDegrees)
+    val crop = visibleCrop(upright.width, upright.height, view.width, view.height)
+    return Bitmap.createBitmap(upright, crop.left, crop.top, crop.width, crop.height)
+}
+
+/** The name of each recognised card, centred on its title in the camera image. */
+@Composable
+private fun LiveCardLabels(cards: List<LiveCard>, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        cards.forEach { live ->
+            key(live.card.key) {
+                Text(
+                    text = live.card.displayName(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .layout { measurable, constraints ->
+                            val label = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                val x = live.centerX * constraints.maxWidth - label.width / 2f
+                                val y = live.centerY * constraints.maxHeight - label.height / 2f
+                                label.place(
+                                    x.roundToInt().coerceIn(0, (constraints.maxWidth - label.width).coerceAtLeast(0)),
+                                    y.roundToInt().coerceIn(0, (constraints.maxHeight - label.height).coerceAtLeast(0)),
+                                )
+                            }
+                        }
+                        .background(LiveLabelColor, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+private val LiveLabelColor = Color(0xE61B5E20)
 
 /**
  * Dashed guide showing where to lay the fanned cards: one column frame per stack ([columns] = 1 for a

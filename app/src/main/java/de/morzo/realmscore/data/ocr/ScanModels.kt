@@ -1,6 +1,7 @@
 package de.morzo.realmscore.data.ocr
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import de.morzo.realmscore.domain.model.CardDefinition
 
 /** Sanity floor for accepting a best match — not a confidence/ambiguity gate (spec: best match wins). */
@@ -21,6 +22,8 @@ data class ScanRegion(
     val ocrText: String,
     val confidence: Int,
     val candidates: List<CandidateScore>,
+    /** Where the title lies in the upright photo; null when the engine does not say. */
+    val bounds: Rect? = null,
 ) {
     val topScore: Float get() = candidates.firstOrNull()?.score ?: 0f
     val bestCard: CardDefinition?
@@ -48,6 +51,9 @@ data class ScanReport(
     val stages: List<ScanStage> = emptyList(),
 )
 
+/** A card read from a camera frame; [centerX] and [centerY] place its title as fractions of the frame. */
+data class LiveCard(val card: CardDefinition, val centerX: Float, val centerY: Float)
+
 /**
  * Recognizes the cards in a photo (Phase 26). The detection, cropping and name-matching are shared
  * (`main`); only the OCR engine behind this interface is flavour-specific — Tesseract in the `fdroid`
@@ -61,6 +67,9 @@ interface CardScanner {
      */
     val usesFanLayout: Boolean
 
+    /** True when the engine is fast enough to read the running camera with [recognizeFrame]. */
+    val supportsLive: Boolean get() = false
+
     /** Optional background warm-up (model load); safe to call repeatedly. */
     suspend fun warmUp()
 
@@ -73,6 +82,14 @@ interface CardScanner {
         /** Cards already placed in other entries this round — never assigned again (cards are unique). */
         excludedKeys: Set<String> = emptySet(),
     ): ScanResult
+
+    /** The distinct cards of one upright camera frame, with their place. Only if [supportsLive]. */
+    suspend fun recognizeFrame(
+        frame: Bitmap,
+        maxCards: Int,
+        newSuits: Boolean,
+        excludedKeys: Set<String> = emptySet(),
+    ): List<LiveCard> = emptyList()
 
     /** Same pipeline, but returns full diagnostics for the scan-debug screen. */
     suspend fun recognizeDetailed(

@@ -7,3 +7,11 @@ package de.morzo.realmscore.ui.nav
  * All of that is hidden, not deleted. Set this to false to get the full app back.
  */
 const val SANDBOX_ONLY = true
+
+/**
+ * Takes comparing two hands and the favorites (saving a hand, the list) out of the Sandbox.
+ *
+ * Also only hidden: the code stays and saved favorites stay in the database. Set this to false to get
+ * both back in the Sandbox; the full app ([SANDBOX_ONLY] off) always has them.
+ */
+const val HIDE_COMPARE_AND_FAVORITES = SANDBOX_ONLY

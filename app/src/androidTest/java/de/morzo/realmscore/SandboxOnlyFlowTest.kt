@@ -4,8 +4,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,13 +15,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.morzo.realmscore.domain.model.FavoriteCard
 import de.morzo.realmscore.domain.model.displayName
 import de.morzo.realmscore.ui.MainActivity
+import de.morzo.realmscore.ui.nav.HIDE_COMPARE_AND_FAVORITES
 import de.morzo.realmscore.ui.nav.SANDBOX_ONLY
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -71,7 +76,11 @@ class SandboxOnlyFlowTest {
 
     @Test
     fun double_tap_on_back_stays_in_the_sandbox() {
-        for (screen in listOf(R.string.tab_settings, R.string.sandbox_favorites_title)) {
+        val screens = listOfNotNull(
+            R.string.tab_settings,
+            R.string.sandbox_favorites_title.takeUnless { HIDE_COMPARE_AND_FAVORITES },
+        )
+        for (screen in screens) {
             tapIcon(screen)
             composeRule.onNodeWithContentDescription(str(R.string.action_back))
                 .performSemanticsAction(SemanticsActions.OnClick) { click -> click(); click() }
@@ -81,6 +90,7 @@ class SandboxOnlyFlowTest {
 
     @Test
     fun hand_survives_options_and_compare_always_shows_the_current_hand() {
+        assumeFalse(HIDE_COMPARE_AND_FAVORITES)
         runBlocking { container.sandboxFavoriteRepository.save(HAND.toCards(), "First") }
         val forest = container.cardLookup.getByKey("forest")!!.displayName(composeRule.activity.resources.configuration.locales[0])
 
@@ -106,12 +116,33 @@ class SandboxOnlyFlowTest {
         val archers = container.cardLookup.getByKey("elven_archers")!!
             .displayName(composeRule.activity.resources.configuration.locales[0])
         composeRule.onAllNodesWithText(str(R.string.sandbox_show_points)).assertCountEquals(0)
-        composeRule.onNodeWithText(archers).performClick()
+        pickCard(archers)
         tapIcon(R.string.tab_settings)
         pressBack()
         composeRule.onNodeWithText(str(R.string.sandbox_show_points)).performClick()
-        composeRule.onNodeWithText(str(R.string.sandbox_compare_hand)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.sandbox_reset_hand)).assertIsDisplayed()
         composeRule.onAllNodesWithText(archers).onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun compare_and_favorites_are_hidden_while_picking_and_with_the_points() {
+        assumeTrue(HIDE_COMPARE_AND_FAVORITES)
+        val archers = container.cardLookup.getByKey("elven_archers")!!
+            .displayName(composeRule.activity.resources.configuration.locales[0])
+        composeRule.onAllNodesWithContentDescription(str(R.string.sandbox_favorites_title)).assertCountEquals(0)
+
+        pickCard(archers)
+        composeRule.onNodeWithText(str(R.string.sandbox_show_points)).performClick()
+        composeRule.onNodeWithText(str(R.string.sandbox_reset_hand)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(str(R.string.sandbox_compare_hand)).assertCountEquals(0)
+        listOf(R.string.sandbox_favorites_title, R.string.sandbox_mark_favorite, R.string.sandbox_unmark_favorite)
+            .forEach { composeRule.onAllNodesWithContentDescription(str(it)).assertCountEquals(0) }
+    }
+
+    /** Through the search, because the order of the list depends on the language. */
+    private fun pickCard(name: String) {
+        composeRule.onNode(hasSetTextAction()).performTextInput(name)
+        composeRule.onNode(hasText(name) and !hasSetTextAction()).performClick()
     }
 
     private fun openCompare() {

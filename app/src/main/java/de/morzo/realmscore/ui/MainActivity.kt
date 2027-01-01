@@ -15,13 +15,13 @@ import androidx.lifecycle.lifecycleScope
 import de.morzo.realmscore.FantasyRealmsApp
 import de.morzo.realmscore.domain.model.AppLanguage
 import de.morzo.realmscore.domain.model.ThemeMode
+import de.morzo.realmscore.domain.model.resolveLocale
 import de.morzo.realmscore.ui.nav.AppNavHost
 import de.morzo.realmscore.ui.theme.FantasyRealmsTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
@@ -46,9 +46,11 @@ class MainActivity : ComponentActivity() {
         val language = runBlocking { settings.appLanguage.first() }
         appliedLanguage = language
         super.attachBaseContext(newBase)
-        language.toLocaleOrNull()?.let { locale ->
-            applyOverrideConfiguration(Configuration().apply { setLocale(locale) })
-        }
+        // Always override, also for SYSTEM: the default resource folder is German, so a device in a
+        // language the app does not have would otherwise get German instead of English.
+        val deviceLocales = newBase.resources.configuration.locales
+        val locale = language.resolveLocale(List(deviceLocales.size()) { deviceLocales[it] })
+        applyOverrideConfiguration(Configuration().apply { setLocale(locale) })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,12 +84,4 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
-
-/** The explicit [Locale] for [language], or null to follow the device locale ([AppLanguage.SYSTEM]). */
-private fun AppLanguage.toLocaleOrNull(): Locale? = when (this) {
-    AppLanguage.SYSTEM -> null
-    AppLanguage.GERMAN -> Locale.forLanguageTag("de")
-    AppLanguage.ENGLISH -> Locale.forLanguageTag("en")
-    AppLanguage.PORTUGUESE -> Locale.forLanguageTag("pt-BR")
 }

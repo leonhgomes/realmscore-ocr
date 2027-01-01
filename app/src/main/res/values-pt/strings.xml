@@ -557,4 +557,22 @@
     <string name="sandbox_discard_too_many">Mais de %1$d cartas: será que sobraram algumas da última rodada?</string>
     <string name="sandbox_section_expand">Expandir</string>
     <string name="sandbox_section_collapse">Recolher</string>
+
+    <!-- Round table: every player of one game -->
+    <string name="table_scoreboard">Placar</string>
+    <string name="table_player_default">Jogador %1$d</string>
+    <string name="table_discard">Descarte</string>
+    <string name="table_take_photos">Tirar fotos</string>
+    <string name="table_next">Próximo: %1$s</string>
+    <string name="table_scan_title">Foto: %1$s</string>
+    <string name="table_new_game">Nova partida</string>
+    <string name="table_new_game_done">Cartas, itens e descarte zerados</string>
+    <string name="table_undo">Desfazer</string>
+    <string name="table_no_cards">Ainda sem cartas</string>
+    <string name="table_duplicate">Carta repetida: %1$s (%2$s)</string>
+    <string name="table_open_jokers">Falta escolher o coringa</string>
+    <string name="table_winner">Vencedor</string>
+    <string name="table_rename_player">Mudar nome</string>
+    <string name="table_fewer_players">Menos jogadores</string>
+    <string name="table_more_players">Mais jogadores</string>
 </resources>

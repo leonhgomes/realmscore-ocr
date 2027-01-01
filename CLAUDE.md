@@ -41,8 +41,9 @@ Código em `app/src/main/java/de/morzo/realmscore/`, salvo indicação:
 | Dados das cartas | `app/src/main/assets/cards/*.json`, lidos por `data/cards/CardLookup.kt` |
 | Telas de câmera e de teste do scanner | `ui/scan/` |
 | Captura e correção da mão | `ui/game/RoundCaptureScreen.kt`, `ui/handentry/` |
-| Sandbox | `ui/sandbox/` |
-| Modo só Sandbox | `SANDBOX_ONLY` em `ui/nav/AppMode.kt`: esconde partidas, histórico, estatísticas e onboarding; `false` traz tudo de volta |
+| Mesa da rodada (tela inicial: jogadores, descarte e placar) | `ui/table/` |
+| Sandbox de uma mão (escondido; a mesa reaproveita partes dele) | `ui/sandbox/` |
+| Modo só mesa | `SANDBOX_ONLY` em `ui/nav/AppMode.kt`: esconde o Sandbox de uma mão, partidas, histórico, estatísticas e onboarding; `false` traz tudo de volta |
 | Comparar mãos e favoritos | `HIDE_COMPARE_AND_FAVORITES` no mesmo `AppMode.kt`: esconde os dois do Sandbox; `false` traz de volta |
 | Banco de dados (Room) | `data/db/`, esquemas em `app/schemas/` |
 | Injeção de dependências (manual, sem Hilt) | `di/AppContainer.kt` |
@@ -85,7 +86,7 @@ O Leonardo roda o app pelo botão Run do Android Studio, com `playDebug` em **Bu
 celular no cabo. O emulador não serve para testar a câmera. Compilar não prova que a tela funciona:
 ao terminar uma mudança visível, diga o que ele deve conferir no celular.
 
-O texto bruto do OCR aparece em Options (engrenagem no Sandbox) > Debug > **Scanner-Test**, que só existe em builds de
+O texto bruto do OCR aparece em Options (engrenagem no alto da tela) > Debug > **Scanner-Test**, que só existe em builds de
 debug.
 
 ## Versões e problemas conhecidos

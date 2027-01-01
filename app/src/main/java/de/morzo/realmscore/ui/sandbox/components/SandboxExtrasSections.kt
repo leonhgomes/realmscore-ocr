@@ -58,6 +58,7 @@ fun SandboxCursedItemsSection(
     onExpandedChange: (Boolean) -> Unit,
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
+    usedByOthers: Set<String> = emptySet(),
 ) {
     CollapsibleSection(
         title = stringResource(R.string.cursed_items_title),
@@ -76,6 +77,7 @@ fun SandboxCursedItemsSection(
             selectedKeys = selected.map { it.key }.toSet(),
             playerCount = playerCount,
             onToggle = onToggle,
+            usedByOthers = usedByOthers,
         )
     }
 }
@@ -89,7 +91,8 @@ fun SandboxDiscardSection(
     cards: List<CardDefinition>,
     maxCards: Int,
     expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
+    /** Null keeps the section as it is. */
+    onExpandedChange: ((Boolean) -> Unit)?,
     onOpenCamera: () -> Unit,
     onAddCard: () -> Unit,
     onCardTap: (CardDefinition) -> Unit,
@@ -145,7 +148,7 @@ private fun CollapsibleSection(
     title: String,
     summary: String,
     expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
+    onExpandedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     summaryColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     content: @Composable () -> Unit,
@@ -159,7 +162,7 @@ private fun CollapsibleSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onExpandedChange(!expanded) }
+                    .then(if (onExpandedChange != null) Modifier.clickable { onExpandedChange(!expanded) } else Modifier)
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -167,12 +170,14 @@ private fun CollapsibleSection(
                     Text(text = title, style = MaterialTheme.typography.titleMedium)
                     Text(text = summary, style = MaterialTheme.typography.bodyMedium, color = summaryColor)
                 }
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = stringResource(
-                        if (expanded) R.string.sandbox_section_collapse else R.string.sandbox_section_expand,
-                    ),
-                )
+                if (onExpandedChange != null) {
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = stringResource(
+                            if (expanded) R.string.sandbox_section_collapse else R.string.sandbox_section_expand,
+                        ),
+                    )
+                }
             }
             if (expanded) {
                 Column(

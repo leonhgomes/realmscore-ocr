@@ -49,6 +49,7 @@ import de.morzo.realmscore.ui.sandbox.SandboxLaunchData
 import de.morzo.realmscore.ui.sandbox.SandboxScreen
 import de.morzo.realmscore.ui.sandbox.favorites.SandboxFavoritesScreen
 import de.morzo.realmscore.ui.sandbox.favorites.SandboxFavoritesViewModel
+import de.morzo.realmscore.ui.table.RoundTableScreen
 import de.morzo.realmscore.ui.summary.GameSummaryScreen
 import de.morzo.realmscore.ui.tabs.history.HistoryScreen
 import de.morzo.realmscore.ui.tabs.home.GameHubScreen
@@ -645,6 +646,15 @@ fun MainScaffold(container: AppContainer, sandboxOnly: Boolean = SANDBOX_ONLY) {
                             SandboxLaunchData.FromFavorite(favoriteId = favoriteId)
 
                         else -> SandboxLaunchData.Empty
+                    }
+                    if (sandboxOnly && launchData == SandboxLaunchData.Empty) {
+                        RoundTableScreen(
+                            container = container,
+                            onOpenSettings = {
+                                tabNavController.navigate(Routes.TAB_SETTINGS) { launchSingleTop = true }
+                            },
+                        )
+                        return@composable
                     }
                     SandboxScreen(
                         container = container,

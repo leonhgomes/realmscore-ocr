@@ -257,7 +257,7 @@ private fun SandboxHandColumn(
             onOptimal = vm::applyOptimal,
             optimalRunning = state.optimalRunning,
             compact = true,
-            necromancer = state.necromancerCard?.let { necromancer ->
+            necromancer = state.pullingNecromancer?.let { necromancer ->
                 NecromancerRowData(
                     card = necromancer,
                     pickedCard = state.jokerAssignments[necromancer.key]?.targetCardKey

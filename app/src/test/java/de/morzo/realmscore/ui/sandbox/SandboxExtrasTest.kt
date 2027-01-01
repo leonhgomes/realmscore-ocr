@@ -181,4 +181,62 @@ class SandboxExtrasTest {
         assertEquals(3, right.state.playerCount)
         assertEquals(listOf("rangers"), right.discardKeys())
     }
+
+    @Test
+    fun `a photographed hand may hold the card the Necromancer already pulled`() {
+        val vm = viewModel()
+        vm.addDiscardFromScan(cards("queen", "princess"))
+        val photo = baseHand + cards("king")
+        assertEquals(photo.size, vm.maxScannedHand)
+        vm.setCardsFromScan(vm.handFromScan(photo))
+
+        assertEquals(photo, vm.state.filledCards)
+        assertTrue(vm.state.isHandComplete)
+        assertNull("no second pull is offered", vm.state.pullingNecromancer)
+        assertEquals(TestFixture.score(*photo.map { it.key }.toTypedArray()).totalScore, vm.state.score)
+    }
+
+    @Test
+    fun `without a Necromancer the least certain extra card is dropped`() {
+        val vm = viewModel()
+        val hand = baseHand.filter { it.key != "necromancer" } + cards("king")
+        assertEquals(hand, vm.handFromScan(hand + cards("queen")))
+    }
+
+    @Test
+    fun `the pull slot follows the Necromancer and its pick`() {
+        val vm = viewModel()
+        vm.setCardsFromScan(baseHand)
+        assertEquals(8, vm.state.slots.size)
+
+        vm.setNecromancerPick("king")
+        vm.addDiscardCard(cards("king").single())
+        assertEquals("the pick in the app takes the place of the slot", 7, vm.state.slots.size)
+        vm.clearNecromancerPick()
+        assertEquals(8, vm.state.slots.size)
+
+        vm.setNecromancerPick("king")
+        vm.setCursedItemsEnabled(true)
+        vm.setCardInSlot(7, cards("queen").single())
+        assertNull("the eighth card is the pull", vm.necromancerPick)
+
+        vm.setCursedItemsEnabled(false)
+        assertEquals("no card is lost", 8, vm.state.filledCards.size)
+        vm.setCardInSlot(baseHand.indexOfFirst { it.key == "necromancer" }, cards("princess").single())
+        assertEquals(8, vm.state.filledCards.size)
+    }
+
+    @Test
+    fun `a card pulled in the app no longer counts in the discard pile`() {
+        val vm = viewModel()
+        vm.setNewSuits(true)
+        vm.setCardsFromScan(cards("expansion_necromancer", "expansion_death_knight"))
+        vm.addDiscardFromScan(cards("rangers", "elven_archers", "knights"))
+        fun knightBonus() = vm.state.scoringResult!!.perCard
+            .first { it.cardKey == "expansion_death_knight" }.effects
+            .first { it.descriptionKey == "effect_death_knight" }.pointsDelta
+        assertEquals(21, knightBonus())
+        vm.setNecromancerPick("knights")
+        assertEquals(14, knightBonus())
+    }
 }

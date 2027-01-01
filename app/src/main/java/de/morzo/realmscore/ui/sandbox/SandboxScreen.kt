@@ -224,22 +224,23 @@ fun SandboxScreen(
             CameraScanScreen(
                 modifier = Modifier.padding(padding),
                 scanner = container.cardScanner,
-                maxCards = if (scanTarget == ScanTarget.Hand) state.slots.size else state.discardMax,
+                maxCards = if (scanTarget == ScanTarget.Hand) viewModel.maxScannedHand else state.discardMax,
                 newSuits = state.newSuits,
                 entryKey = entryKey,
                 // A hand photo replaces the whole hand, so no card is taken yet. What lies in the hand
                 // can't lie in the discard pile.
                 excludedKeys = if (scanTarget == ScanTarget.Hand) emptySet() else placedKeys,
                 onScanComplete = { cards, skipped ->
-                    val sorted = cards.sortedByLocalizedSuitAndName(context)
                     when (scanTarget) {
                         ScanTarget.Hand -> {
-                            viewModel.setCardsFromScan(sorted)
+                            viewModel.setCardsFromScan(
+                                viewModel.handFromScan(cards).sortedByLocalizedSuitAndName(context),
+                            )
                             // Straight to the points, even if a card is missing: every slot can be tapped there.
                             stage = SandboxStage.Main
                         }
                         ScanTarget.Discard -> {
-                            viewModel.addDiscardFromScan(sorted)
+                            viewModel.addDiscardFromScan(cards.sortedByLocalizedSuitAndName(context))
                             // Open, so the recognised cards can be checked.
                             discardExpanded = true
                             if (skipped > 0) {
@@ -356,7 +357,7 @@ fun SandboxScreen(
                     onAssignmentChange = viewModel::setJokerAssignment,
                     onOptimal = viewModel::applyOptimal,
                     optimalRunning = state.optimalRunning,
-                    necromancer = state.necromancerCard?.let { necromancer ->
+                    necromancer = state.pullingNecromancer?.let { necromancer ->
                         NecromancerRowData(
                             card = necromancer,
                             pickedCard = state.jokerAssignments[necromancer.key]?.targetCardKey

@@ -30,6 +30,13 @@ object HandRules {
         minHand(newSuits) + if (newSuits || cursedItems) 1 else 0
 
     /**
+     * Slots for a hand entered after the Necromancer pulled a card, which then is one of its cards.
+     * With the new suits the optional slot already reaches the cap.
+     */
+    fun slotCountAfterPull(newSuits: Boolean, cursedItems: Boolean): Int =
+        (slotCount(newSuits, cursedItems) + 1).coerceAtMost(HAND_CAP)
+
+    /**
      * The largest legal hand for this capture: one extra card when a Kobold/Dschinn is held or the
      * Portal was used (several extenders still only reach the cap, the surplus is discarded).
      */

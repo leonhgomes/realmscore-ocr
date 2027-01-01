@@ -49,7 +49,8 @@ class SandboxScanTest {
     fun `cards the photo missed stay open and can be added and corrected`() {
         val vm = viewModel()
         vm.setCardsFromScan(baseHand.take(5))
-        assertEquals(SANDBOX_SLOT_COUNT, vm.uiState.value.slots.size)
+        // Seven cards, plus the one the Necromancer may have pulled.
+        assertEquals(SANDBOX_SLOT_COUNT + 1, vm.uiState.value.slots.size)
         assertFalse(vm.uiState.value.isHandComplete)
 
         vm.setCardInSlot(5, TestFixture.card("unicorn"))

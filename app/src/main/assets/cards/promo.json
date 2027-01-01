@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "key": "jester",
+      "nameDe": "Hofnarr",
+      "suit": "WIZARD",
+      "baseStrength": 3,
+      "ruleTextDe": "Bonus: +3 für jede andere Karte mit ungerader Basisstärke ODER +50, wenn alle Karten auf der Hand eine ungerade Basisstärke haben",
+      "isJoker": false,
+      "jokerType": null
+    },
+    {
+      "key": "phoenix",
+      "nameDe": "Phönix",
+      "suit": "BEAST",
+      "baseStrength": 14,
+      "ruleTextDe": "Bonus: zählt auch als Flamme und Wetter; Strafe: ist blockiert, wenn zusammen mit einer Flut. Wird diese Karte aus irgendeinem Grund blockiert, sinkt ihre Basisstärke auf 0, sie behält aber ihre Farben",
+      "isJoker": false,
+      "jokerType": null,
+      "extraSuits": [
+        "FLAME",
+        "WEATHER"
+      ],
+      "keepsSuitsWhenBlanked": true
+    }
+  ]
+}

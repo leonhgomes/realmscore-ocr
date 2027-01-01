@@ -22,7 +22,7 @@ const val EXPANSION_NECROMANCER_KEY = "expansion_necromancer"
  * Undead that score the discard area (Todesritter, Gespenst, Ghul, Dunkle Königin): +[amountPer] for
  * each captured Mittelfeld card matching [suits] or [keys]. A joker lying in the discard area keeps
  * its printed WILD suit — it can NOT count as another suit (rulebook p. 7), which falls out naturally
- * because discard cards are plain definitions.
+ * because discard cards are plain definitions. The Phoenix counts once per listed suit it has.
  */
 class DiscardCountRule(
     private val suits: Set<Suit>,
@@ -31,7 +31,10 @@ class DiscardCountRule(
     private val keys: Set<String> = emptySet(),
 ) : CardScoringRule {
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val count = ctx.discardPile.count { it.suit in suits || it.key in keys }
+        val count = ctx.discardPile.sumOf { card ->
+            val matchingSuits = (card.extraSuits + card.suit).count { it in suits }
+            if (matchingSuits == 0 && card.key in keys) 1 else matchingSuits
+        }
         if (count == 0) return emptyList()
         return listOf(
             EffectApplication(
@@ -47,8 +50,9 @@ class DiscardCountRule(
 /** Weltenbaum: +[amount] if every non-blanked card has a unique effective suit (base 50, expansion 70). */
 class WorldTreeBonusRule(private val amount: Int) : CardScoringRule {
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val suits = ctx.nonBlankedHand().map { it.effectiveSuit }
-        if (suits.size < 2 || suits.size != suits.toSet().size) return emptyList()
+        val cards = ctx.nonBlankedHand()
+        val suits = cards.flatMap { it.suits }
+        if (cards.size < 2 || suits.size != suits.toSet().size) return emptyList()
         return listOf(
             EffectApplication(
                 sourceCardKey = self.originalKey,
@@ -85,10 +89,11 @@ object ExpansionGreatFloodRule : CardScoringRule {
  */
 object DemonRule : CardScoringRule {
     fun earlyBlanked(self: ResolvedCard, hand: List<ResolvedCard>): Set<String> {
-        val suitCounts = hand.groupingBy { it.effectiveSuit }.eachCount()
+        val suitCounts = hand.flatMap { it.suits }.groupingBy { it }.eachCount()
         return hand
-            .filter { it.originalKey != self.originalKey && it.effectiveSuit != Suit.OUTSIDER }
-            .filter { suitCounts[it.effectiveSuit] == 1 }
+            .filter { it.originalKey != self.originalKey && !it.hasSuit(Suit.OUTSIDER) }
+            // The Phoenix has to be alone in all of its suits at once; sharing any one of them saves it.
+            .filter { card -> card.suits.all { suitCounts[it] == 1 } }
             .map { it.originalKey }
             .toSet()
     }
@@ -146,7 +151,7 @@ object ChapelRule : CardScoringRule {
     private val SUITS = setOf(Suit.LEADER, Suit.WIZARD, Suit.OUTSIDER, Suit.UNDEAD)
 
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val matched = ctx.nonBlankedHand().filter { it.originalKey != self.originalKey && it.effectiveSuit in SUITS }
+        val matched = ctx.countingHand().filter { it.originalKey != self.originalKey && it.hasAnySuit(SUITS) }
         if (matched.size != 2) return emptyList()
         return listOf(
             EffectApplication(
@@ -162,8 +167,8 @@ object ChapelRule : CardScoringRule {
 /** Gruft: bonus = the sum of the base strengths of all Undead in hand; penalty: blanks all Leaders. */
 object CryptRule : CardScoringRule {
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val undead = ctx.nonBlankedHand().filter {
-            it.originalKey != self.originalKey && it.effectiveSuit == Suit.UNDEAD && it.effectiveStrength != 0
+        val undead = ctx.countingHand().filter {
+            it.originalKey != self.originalKey && it.hasSuit(Suit.UNDEAD) && it.effectiveStrength != 0
         }
         if (undead.isEmpty()) return emptyList()
         return listOf(
@@ -189,10 +194,10 @@ object CryptRule : CardScoringRule {
  */
 object CastleRule : CardScoringRule {
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val others = ctx.nonBlankedHand().filter { it.originalKey != self.originalKey }
+        val others = ctx.countingHand().filter { it.originalKey != self.originalKey }
         val effects = mutableListOf<EffectApplication>()
         for (suit in listOf(Suit.LEADER, Suit.ARMY, Suit.LAND, Suit.BUILDING)) {
-            val first = others.firstOrNull { it.effectiveSuit == suit } ?: continue
+            val first = others.firstOrNull { it.hasSuit(suit) } ?: continue
             effects += EffectApplication(
                 sourceCardKey = self.originalKey,
                 descriptionKey = "effect_castle_first_${suit.name.lowercase()}",
@@ -200,7 +205,7 @@ object CastleRule : CardScoringRule {
                 contributingCardKeys = listOf(first.originalKey),
             )
         }
-        val furtherBuildings = others.filter { it.effectiveSuit == Suit.BUILDING }.drop(1)
+        val furtherBuildings = others.filter { it.hasSuit(Suit.BUILDING) }.drop(1)
         if (furtherBuildings.isNotEmpty()) {
             effects += EffectApplication(
                 sourceCardKey = self.originalKey,
@@ -223,11 +228,11 @@ object DungeonRule : CardScoringRule {
     private val extraMatcher = CardMatcher.ByKey(EXTRA_KEYS)
 
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val others = ctx.nonBlankedHand().filter { it.originalKey != self.originalKey }
+        val others = ctx.countingHand().filter { it.originalKey != self.originalKey }
         val effects = mutableListOf<EffectApplication>()
         val further = mutableListOf<String>()
         for (suit in listOf(Suit.UNDEAD, Suit.BEAST, Suit.ARTIFACT)) {
-            val ofSuit = others.filter { it.effectiveSuit == suit }
+            val ofSuit = others.filter { it.hasSuit(suit) }
             val first = ofSuit.firstOrNull() ?: continue
             effects += EffectApplication(
                 sourceCardKey = self.originalKey,

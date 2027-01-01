@@ -44,7 +44,7 @@ import de.morzo.realmscore.domain.scoring.rules.specials.WorldTreeBonusRule
  */
 object BaseGameRules {
 
-    fun build(): CardRuleRegistry = CardRuleRegistry(map() + ExpansionRules.map())
+    fun build(): CardRuleRegistry = CardRuleRegistry(map() + PromoRules.map() + ExpansionRules.map())
 
     fun map(): Map<String, CardScoringRule> = mapOf(
         // ───────────── ARMY ─────────────

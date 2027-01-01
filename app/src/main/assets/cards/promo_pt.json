@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "key": "jester",
+      "namePt": "Bobo da Corte"
+    },
+    {
+      "key": "phoenix",
+      "namePt": "Fênix"
+    }
+  ]
+}

@@ -22,8 +22,8 @@ object CollectorRule : CardScoringRule {
     private const val MAX_TIER = 5
 
     override fun bonuses(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
-        val pool = ctx.nonBlankedHand()
-        val bySuit = pool.groupBy { it.effectiveSuit }
+        val pool = ctx.countingHand()
+        val bySuit = pool.flatMap { card -> card.suits.map { it to card } }.groupBy({ it.first }, { it.second })
         val bestEntry = bySuit
             .mapValues { (_, cards) -> cards.distinctBy { it.effectiveCardKey }.size.coerceAtMost(MAX_TIER) }
             .filterValues { it in tiers.keys }

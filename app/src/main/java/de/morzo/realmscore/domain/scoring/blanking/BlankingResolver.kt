@@ -88,8 +88,8 @@ class BlankingResolver(
         initialBlanked: Map<String, List<String>>,
         protectedFor: (List<ResolvedCard>) -> Set<String>,
     ): Map<String, MutableSet<String>> {
-        // Pass conditions a hand that doesn't include already-blanked cards.
-        val activeHand = hand.filter { it.originalKey !in ctx.blankedKeys }
+        // Pass conditions a hand that doesn't include already-blanked cards (unless they keep their suits).
+        val activeHand = ctx.countingHand()
         val protectedKeys = protectedFor(activeHand)
         // target originalKey -> originalKeys of the foreign cards blanking it (self excluded).
         // Seeded with the Dämon's early blanks, which are permanent.

@@ -198,7 +198,7 @@ class ScoringEngine(
             it.bonusEnabled && (it.effectiveCardKey == LICH_KEY || it.effectiveCardKey == EXPANSION_NECROMANCER_KEY)
         }
         if (undeadProtected) {
-            resolved.filter { it.effectiveSuit == Suit.UNDEAD }.forEach { result += it.originalKey }
+            resolved.filter { it.hasSuit(Suit.UNDEAD) }.forEach { result += it.originalKey }
         }
         return result
     }

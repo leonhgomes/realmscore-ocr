@@ -29,4 +29,16 @@ data class ScoringContext(
     fun isBlanked(card: ResolvedCard): Boolean = card.originalKey in blankedKeys
 
     fun nonBlankedHand(): List<ResolvedCard> = hand.filterNot { it.originalKey in blankedKeys }
+
+    /**
+     * The cards that count for suits: the non-blanked hand plus blanked cards that keep their suits
+     * (Phoenix), the latter with base strength 0.
+     */
+    fun countingHand(): List<ResolvedCard> = hand.mapNotNull {
+        when {
+            it.originalKey !in blankedKeys -> it
+            it.keepsSuitsWhenBlanked -> it.copy(effectiveStrength = 0)
+            else -> null
+        }
+    }
 }

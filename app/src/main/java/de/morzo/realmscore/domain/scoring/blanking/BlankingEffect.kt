@@ -46,15 +46,15 @@ sealed class BlankingEffect {
         return when (this) {
             is BlankBySuit -> {
                 if (excludeSelf && target.originalKey == self.originalKey) false
-                else target.effectiveSuit in targetSuits
+                else target.hasAnySuit(targetSuits)
             }
             is BlankBySuitExcept -> {
                 if (excludeSelf && target.originalKey == self.originalKey) false
-                else target.effectiveSuit in targetSuits && target.effectiveCardKey !in exceptKeys
+                else target.hasAnySuit(targetSuits) && target.effectiveCardKey !in exceptKeys
             }
             is BlankAllExcept -> {
                 if (excludeSelf && target.originalKey == self.originalKey) false
-                else target.effectiveSuit !in allowedSuits && target.effectiveCardKey !in allowedKeys
+                else !target.hasAnySuit(allowedSuits) && target.effectiveCardKey !in allowedKeys
             }
             is SelfBlank -> {
                 target.originalKey == self.originalKey && condition.evaluate(hand, self)

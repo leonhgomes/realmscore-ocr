@@ -20,7 +20,7 @@ class FlatPenaltyIfMissingRule(
 
     override fun penalties(self: ResolvedCard, ctx: ScoringContext): List<EffectApplication> {
         if (ctx.penaltyContext?.isFullyCancelled(self) == true) return emptyList()
-        val others = ctx.nonBlankedHand().filter { it.originalKey != self.originalKey }
+        val others = ctx.countingHand().filter { it.originalKey != self.originalKey }
         if (others.any { matcher.matches(it) }) return emptyList()
         return listOf(
             EffectApplication(

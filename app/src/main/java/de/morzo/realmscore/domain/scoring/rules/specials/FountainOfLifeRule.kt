@@ -22,7 +22,7 @@ object FountainOfLifeRule : CardScoringRule {
         val pickKey = ctx.jokerAssignments[self.originalKey]?.targetCardKey ?: return emptyList()
         if (pickKey == self.originalKey) return emptyList()
         val source = ctx.nonBlankedHand().firstOrNull { it.originalKey == pickKey } ?: return emptyList()
-        if (source.effectiveSuit !in JokerTargets.fountainSuits(self.originalKey)) return emptyList()
+        if (!source.hasAnySuit(JokerTargets.fountainSuits(self.originalKey))) return emptyList()
         if (source.effectiveStrength == 0) return emptyList()
         return listOf(
             EffectApplication(

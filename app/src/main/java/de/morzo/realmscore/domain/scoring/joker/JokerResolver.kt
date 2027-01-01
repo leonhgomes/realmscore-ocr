@@ -51,6 +51,8 @@ class JokerResolver(
                     effectiveStrength = target.baseStrength,
                     bonusEnabled = false,
                     penaltyEnabled = true,
+                    // Part of the Phoenix's penalty, which is copied; its extra suits are a bonus.
+                    keepsSuitsWhenBlanked = target.keepsSuitsWhenBlanked,
                 )
                 JokerType.MIRAGE, JokerType.SHAPESHIFTER -> ResolvedCard(
                     originalKey = original.key,
@@ -84,6 +86,8 @@ class JokerResolver(
                     effectiveStrength = picked.baseStrength,
                     bonusEnabled = !picked.isJoker,
                     penaltyEnabled = !picked.isJoker,
+                    extraSuits = picked.extraSuits,
+                    keepsSuitsWhenBlanked = picked.keepsSuitsWhenBlanked,
                 )
             }
         }
@@ -112,5 +116,7 @@ class JokerResolver(
         effectiveStrength = baseStrength,
         bonusEnabled = !isJoker, // unassigned jokers contribute nothing
         penaltyEnabled = !isJoker,
+        extraSuits = extraSuits,
+        keepsSuitsWhenBlanked = keepsSuitsWhenBlanked,
     )
 }

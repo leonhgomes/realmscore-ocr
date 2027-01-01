@@ -18,6 +18,8 @@ object TestFixture {
 
     /** The base game (53 cards). */
     val allCards: List<CardDefinition> by lazy { loadFromAssets("base_game.json").map { it.first } }
+    /** Jester and Phoenix. Kept out of [allCards] so the solver tests keep searching the base game. */
+    val promoCards: List<CardDefinition> by lazy { loadFromAssets("promo.json").map { it.first } }
     private val expansionEntries by lazy { loadFromAssets("expansion_cursed_hoard.json") }
     val expansionCards: List<CardDefinition> by lazy { expansionEntries.map { it.first } }
 
@@ -26,7 +28,7 @@ object TestFixture {
         val replaced = expansionEntries.mapNotNull { it.second }.toSet()
         allCards.filter { it.key !in replaced } + expansionCards
     }
-    val byKey: Map<String, CardDefinition> by lazy { (allCards + expansionCards).associateBy { it.key } }
+    val byKey: Map<String, CardDefinition> by lazy { (allCards + promoCards + expansionCards).associateBy { it.key } }
 
     val registry by lazy { BaseGameRules.build() }
     val jokerResolver by lazy { JokerResolver { key -> byKey[key] } }
@@ -64,6 +66,8 @@ object TestFixture {
                 ruleTextDe = it.ruleTextDe,
                 isJoker = it.isJoker,
                 jokerType = it.jokerType?.let(JokerType::valueOf),
+                extraSuits = it.extraSuits.map(Suit::valueOf).toSet(),
+                keepsSuitsWhenBlanked = it.keepsSuitsWhenBlanked,
             ) to it.replaces
         }
     }
@@ -81,5 +85,7 @@ object TestFixture {
         val isJoker: Boolean = false,
         val jokerType: String? = null,
         val replaces: String? = null,
+        val extraSuits: List<String> = emptyList(),
+        val keepsSuitsWhenBlanked: Boolean = false,
     )
 }

@@ -2,6 +2,7 @@ package de.morzo.realmscore.data.ocr
 
 import android.content.Context
 import de.morzo.realmscore.data.cards.CardLookup
+import de.morzo.realmscore.data.cards.CursedItemLookup
 
 /**
  * Flavour seam (Phase 26): the `play` flavour builds the ML Kit-based scanner. `AppContainer` (in
@@ -9,6 +10,6 @@ import de.morzo.realmscore.data.cards.CardLookup
  * unused here (ML Kit needs none) but kept so both flavours share one factory signature.
  */
 object ScannerFactory {
-    fun create(context: Context, cardLookup: CardLookup): CardScanner =
-        MlKitCardScanner(CardNameMatcher(cardLookup))
+    fun create(context: Context, cardLookup: CardLookup, cursedItemLookup: CursedItemLookup): CardScanner =
+        MlKitCardScanner(CardNameMatcher(cardLookup), CursedItemFinder(cursedItemLookup.getAll()))
 }

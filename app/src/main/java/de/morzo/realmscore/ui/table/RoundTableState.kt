@@ -5,6 +5,7 @@ import de.morzo.realmscore.domain.model.CardDefinition
 import de.morzo.realmscore.domain.model.CursedItem
 import de.morzo.realmscore.domain.model.JokerType
 import de.morzo.realmscore.domain.model.TableSetup
+import de.morzo.realmscore.domain.model.totalPoints
 import de.morzo.realmscore.domain.scoring.JokerAssignment
 import de.morzo.realmscore.domain.scoring.ScoringResult
 
@@ -35,7 +36,7 @@ data class TablePlayer(
     val hasOpenJokers: Boolean
         get() = !jokersOptimised && jokers.any { it.key !in jokerAssignments }
 
-    fun cursedPoints(playerCount: Int): Int = cursedItems.sumOf { it.pointsFor(playerCount) }
+    fun cursedPoints(playerCount: Int): Int = cursedItems.totalPoints(playerCount)
 
     /** Cards plus cursed items. */
     fun score(playerCount: Int): Int = (result?.totalScore ?: 0) + cursedPoints(playerCount)

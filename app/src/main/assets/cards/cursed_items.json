@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Der verfluchte Schatz - Teil 1 (verfluchte Gegenstaende). Nur Punktwerte; pointsTwoPlayer ueberschreibt points im Zweierspiel.",
+  "note": "Der verfluchte Schatz - Teil 1 (verfluchte Gegenstaende). Nur Punktwerte; pointsTwoPlayer ueberschreibt points im Zweierspiel; bonus kommt ab bonusOtherItems weiteren benutzten Gegenstaenden dazu.",
   "items": [
     {
       "key": "cursed_wishing_ring",
@@ -96,14 +96,16 @@
     {
       "key": "cursed_lockbox",
       "nameDe": "Verschlossener Tresor",
-      "nameEn": "Lockbox",
+      "nameEn": "Sealed Vault",
       "points": -4
     },
     {
       "key": "cursed_treasure_chest",
       "nameDe": "Schatztruhe",
       "nameEn": "Treasure Chest",
-      "points": -5
+      "points": -5,
+      "bonus": 25,
+      "bonusOtherItems": 3
     },
     {
       "key": "cursed_repair_kit",

@@ -15,7 +15,7 @@ class LiveCardTrackerTest {
         0.5f,
     )
 
-    private fun add(vararg keys: String) = tracker.add(keys.map { live(it) }).map { it.card.key }
+    private fun add(vararg keys: String) = tracker.add(keys.map { live(it) }).map { it.key }
 
     @Test
     fun `a card read in a single frame is never shown`() {
@@ -34,7 +34,7 @@ class LiveCardTrackerTest {
     @Test
     fun `one title read in two ways counts once`() {
         val tracker = LiveCardTracker()
-        fun read(key: String, y: Float) = tracker.add(listOf(LiveCard(live(key).card, 0.79f, y))).map { it.card.key }
+        fun read(key: String, y: Float) = tracker.add(listOf(LiveCard(live(key).card, 0.79f, y))).map { it.key }
         repeat(3) { read("dark_queen", 0.67f); read("queen", 0.71f) }
         assertEquals(listOf("dark_queen"), read("dark_queen", 0.67f))
     }
@@ -52,6 +52,6 @@ class LiveCardTrackerTest {
     fun `cards keep their order and take the latest position`() {
         add("king", "queen"); add("king", "queen")
         val cards = tracker.add(listOf(live("queen", 0.1f), live("king", 0.9f)))
-        assertEquals(listOf("king" to 0.9f, "queen" to 0.1f), cards.map { it.card.key to it.centerX })
+        assertEquals(listOf("king" to 0.9f, "queen" to 0.1f), cards.map { it.key to it.centerX })
     }
 }

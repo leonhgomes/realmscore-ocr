@@ -3,6 +3,7 @@ package de.morzo.realmscore.data.ocr
 import android.graphics.Bitmap
 import android.graphics.Rect
 import de.morzo.realmscore.domain.model.CardDefinition
+import de.morzo.realmscore.domain.model.CursedItem
 
 /** Sanity floor for accepting a best match — not a confidence/ambiguity gate (spec: best match wins). */
 internal const val MIN_MATCH_SCORE = 0.34f
@@ -49,10 +50,24 @@ data class ScanReport(
     val regions: List<ScanRegion>,
     /** Ordered intermediate images of the pipeline (debug screen only; empty in the production path). */
     val stages: List<ScanStage> = emptyList(),
+    /** Cursed items in the photo; they are no hand cards and count beside [regions]. */
+    val items: List<FoundItem> = emptyList(),
 )
 
-/** A card read from a camera frame; [centerX] and [centerY] place its title as fractions of the frame. */
-data class LiveCard(val card: CardDefinition, val centerX: Float, val centerY: Float)
+/** A title read from a camera frame; [centerX] and [centerY] place it as fractions of the frame. */
+sealed interface LiveTitle {
+    val key: String
+    val centerX: Float
+    val centerY: Float
+}
+
+data class LiveCard(val card: CardDefinition, override val centerX: Float, override val centerY: Float) : LiveTitle {
+    override val key: String get() = card.key
+}
+
+data class LiveItem(val item: CursedItem, override val centerX: Float, override val centerY: Float) : LiveTitle {
+    override val key: String get() = item.key
+}
 
 /**
  * Recognizes the cards in a photo (Phase 26). The detection, cropping and name-matching are shared
@@ -83,13 +98,13 @@ interface CardScanner {
         excludedKeys: Set<String> = emptySet(),
     ): ScanResult
 
-    /** The distinct cards of one upright camera frame, with their place. Only if [supportsLive]. */
+    /** The distinct cards and cursed items of one upright camera frame, with their place. Only if [supportsLive]. */
     suspend fun recognizeFrame(
         frame: Bitmap,
         maxCards: Int,
         newSuits: Boolean,
         excludedKeys: Set<String> = emptySet(),
-    ): List<LiveCard> = emptyList()
+    ): List<LiveTitle> = emptyList()
 
     /** Same pipeline, but returns full diagnostics for the scan-debug screen. */
     suspend fun recognizeDetailed(
@@ -105,7 +120,13 @@ interface CardScanner {
  * conflicts** (already used in another entry, or a duplicate region) — surfaced to the user so the
  * resulting empty slot isn't a mystery.
  */
-data class ScanResult(val cards: List<CardDefinition>, val skippedConflicts: Int)
+data class ScanResult(
+    val cards: List<CardDefinition>,
+    val skippedConflicts: Int = 0,
+    val items: List<CursedItem> = emptyList(),
+) {
+    val isEmpty: Boolean get() = cards.isEmpty() && items.isEmpty()
+}
 
 /**
  * The best card per region, most-confident first, skipping [excludedKeys] and de-duplicating so each

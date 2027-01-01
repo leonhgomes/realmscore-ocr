@@ -7,7 +7,11 @@ import androidx.lifecycle.viewModelScope
 import de.morzo.realmscore.data.ocr.CardScanner
 import de.morzo.realmscore.data.ocr.LiveCard
 import de.morzo.realmscore.data.ocr.LiveCardTracker
+import de.morzo.realmscore.data.ocr.LiveItem
+import de.morzo.realmscore.data.ocr.LiveTitle
+import de.morzo.realmscore.data.ocr.ScanResult
 import de.morzo.realmscore.domain.model.CardDefinition
+import de.morzo.realmscore.domain.model.CursedItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,14 +22,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 data class CameraScanUiState(
     val isRecognizing: Boolean = false,
     /** Non-null once a photo has been recognised; consumed by the screen to hand cards back. */
-    val result: List<CardDefinition>? = null,
-    /** Recognised cards dropped because already used in another entry (reported alongside [result]). */
-    val skippedConflicts: Int = 0,
-    /** A photo produced no usable cards; the user can retake or switch to manual. */
+    val result: ScanResult? = null,
+    /** A photo produced nothing usable; the user can retake or switch to manual. */
     val recognitionFailed: Boolean = false,
-    /** Cards the running camera reads right now, steadied over several frames. */
-    val liveCards: List<LiveCard> = emptyList(),
-)
+    /** Cards and cursed items the running camera reads right now, steadied over several frames. */
+    val liveTitles: List<LiveTitle> = emptyList(),
+) {
+    val liveCards: List<CardDefinition> get() = liveTitles.mapNotNull { (it as? LiveCard)?.card }
+    val liveItems: List<CursedItem> get() = liveTitles.mapNotNull { (it as? LiveItem)?.item }
+}
 
 /**
  * Holds the recognition state for the camera scan (Phase 26). Camera binding/capture lives in the
@@ -36,6 +41,8 @@ class CameraScanViewModel(
     private val maxCards: Int,
     private val newSuits: Boolean,
     private val excludedKeys: Set<String>,
+    /** Whether cursed items in the picture count; otherwise they are left out. */
+    private val withItems: Boolean,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CameraScanUiState())
@@ -53,9 +60,10 @@ class CameraScanViewModel(
         if (!readingFrame.compareAndSet(false, true)) return
         viewModelScope.launch {
             try {
-                val cards = tracker.add(scanner.recognizeFrame(frame, maxCards, newSuits, excludedKeys))
+                val read = scanner.recognizeFrame(frame, maxCards, newSuits, excludedKeys)
+                val titles = tracker.add(if (withItems) read else read.filter { it is LiveCard })
                 _uiState.update {
-                    it.copy(liveCards = cards, recognitionFailed = it.recognitionFailed && cards.isEmpty())
+                    it.copy(liveTitles = titles, recognitionFailed = it.recognitionFailed && titles.isEmpty())
                 }
             } finally {
                 readingFrame.set(false)
@@ -63,11 +71,11 @@ class CameraScanViewModel(
         }
     }
 
-    /** Takes the cards shown over the camera image as the result, without a photo. */
+    /** Takes the names shown over the camera image as the result, without a photo. */
     fun acceptLive() {
         _uiState.update {
-            if (it.isRecognizing || it.liveCards.isEmpty()) it
-            else it.copy(result = it.liveCards.map { live -> live.card }, skippedConflicts = 0)
+            if (it.isRecognizing || it.liveTitles.isEmpty()) it
+            else it.copy(result = ScanResult(it.liveCards, items = it.liveItems))
         }
     }
 
@@ -76,15 +84,12 @@ class CameraScanViewModel(
         _uiState.update { it.copy(isRecognizing = true, recognitionFailed = false) }
         viewModelScope.launch {
             val result = scanner.recognizeMultiple(bitmap, rotationDegrees, maxCards, newSuits, excludedKeys)
+                .let { if (withItems) it else it.copy(items = emptyList()) }
             _uiState.update {
-                if (result.cards.isEmpty()) {
+                if (result.isEmpty) {
                     it.copy(isRecognizing = false, recognitionFailed = true)
                 } else {
-                    it.copy(
-                        isRecognizing = false,
-                        result = result.cards,
-                        skippedConflicts = result.skippedConflicts,
-                    )
+                    it.copy(isRecognizing = false, result = result)
                 }
             }
         }
@@ -99,9 +104,10 @@ class CameraScanViewModel(
         private val maxCards: Int,
         private val newSuits: Boolean,
         private val excludedKeys: Set<String>,
+        private val withItems: Boolean,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            CameraScanViewModel(scanner, maxCards, newSuits, excludedKeys) as T
+            CameraScanViewModel(scanner, maxCards, newSuits, excludedKeys, withItems) as T
     }
 }

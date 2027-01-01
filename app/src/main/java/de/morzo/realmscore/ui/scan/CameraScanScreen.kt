@@ -75,10 +75,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.morzo.realmscore.R
 import de.morzo.realmscore.data.ocr.CardScanner
 import de.morzo.realmscore.data.ocr.LiveCard
+import de.morzo.realmscore.data.ocr.LiveItem
+import de.morzo.realmscore.data.ocr.LiveTitle
 import de.morzo.realmscore.data.ocr.RedBannerDetector
 import de.morzo.realmscore.data.ocr.ScanImageOps
+import de.morzo.realmscore.data.ocr.ScanResult
 import de.morzo.realmscore.data.ocr.visibleCrop
-import de.morzo.realmscore.domain.model.CardDefinition
+import de.morzo.realmscore.ui.util.currentLocale
 import de.morzo.realmscore.ui.util.displayName
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
@@ -103,15 +106,17 @@ fun CameraScanScreen(
     newSuits: Boolean,
     entryKey: String,
     excludedKeys: Set<String>,
-    onScanComplete: (cards: List<CardDefinition>, skippedConflicts: Int) -> Unit,
+    onScanComplete: (ScanResult) -> Unit,
     onManual: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether cursed items in the picture are read too. */
+    withItems: Boolean = false,
 ) {
     // Key by the entry so each hand/Mittelfeld gets a fresh VM with the right slot count and no
     // carried-over recognition result.
     val vm: CameraScanViewModel = viewModel(
         key = "camera-scan-$entryKey",
-        factory = CameraScanViewModel.Factory(scanner, maxCards, newSuits, excludedKeys),
+        factory = CameraScanViewModel.Factory(scanner, maxCards, newSuits, excludedKeys, withItems),
     )
     val state by vm.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -135,7 +140,7 @@ fun CameraScanScreen(
 
     // Recognition done → hand the cards back; the parent fills slots and advances to the player stage.
     LaunchedEffect(state.result) {
-        state.result?.let { onScanComplete(it, state.skippedConflicts) }
+        state.result?.let(onScanComplete)
     }
 
     if (!hasPermission) {
@@ -248,7 +253,7 @@ fun CameraScanScreen(
             )
         }
 
-        LiveCardLabels(cards = state.liveCards, modifier = Modifier.fillMaxSize())
+        LiveLabels(titles = state.liveTitles, modifier = Modifier.fillMaxSize())
 
         IconButton(
             onClick = { flashOn = !flashOn },
@@ -289,10 +294,9 @@ fun CameraScanScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (state.liveCards.isNotEmpty()) {
+            if (state.liveTitles.isNotEmpty()) {
                 Button(onClick = vm::acceptLive) {
-                    val count = state.liveCards.size
-                    Text(pluralStringResource(R.plurals.camera_scan_use_live, count, count))
+                    Text(useLiveText(cards = state.liveCards.size, items = state.liveItems.size))
                 }
             }
             FloatingActionButton(onClick = capture) {
@@ -353,14 +357,29 @@ private fun ImageProxy.visibleFrame(view: IntSize): Bitmap {
     return Bitmap.createBitmap(upright, crop.left, crop.top, crop.width, crop.height)
 }
 
-/** The name of each recognised card, centred on its title in the camera image. */
+/** "Use 7 cards", "Use 2 items" or "Use 7 cards and 2 items". */
 @Composable
-private fun LiveCardLabels(cards: List<LiveCard>, modifier: Modifier = Modifier) {
+private fun useLiveText(cards: Int, items: Int): String {
+    val itemCount = pluralStringResource(R.plurals.camera_scan_item_count, items, items)
+    return when {
+        items == 0 -> pluralStringResource(R.plurals.camera_scan_use_live, cards, cards)
+        cards == 0 -> stringResource(R.string.camera_scan_use_live_items, itemCount)
+        else -> pluralStringResource(R.plurals.camera_scan_use_live_with_items, cards, cards, itemCount)
+    }
+}
+
+/** The name of each recognised card and cursed item, centred on its title in the camera image. */
+@Composable
+private fun LiveLabels(titles: List<LiveTitle>, modifier: Modifier = Modifier) {
+    val locale = currentLocale()
     Box(modifier) {
-        cards.forEach { live ->
-            key(live.card.key) {
+        titles.forEach { live ->
+            key(live.key) {
                 Text(
-                    text = live.card.displayName(),
+                    text = when (live) {
+                        is LiveCard -> live.card.displayName()
+                        is LiveItem -> live.item.displayName(locale)
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White,
                     maxLines = 1,
@@ -376,7 +395,7 @@ private fun LiveCardLabels(cards: List<LiveCard>, modifier: Modifier = Modifier)
                                 )
                             }
                         }
-                        .background(LiveLabelColor, RoundedCornerShape(8.dp))
+                        .background(if (live is LiveItem) LiveItemLabelColor else LiveLabelColor, RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
@@ -385,6 +404,7 @@ private fun LiveCardLabels(cards: List<LiveCard>, modifier: Modifier = Modifier)
 }
 
 private val LiveLabelColor = Color(0xE61B5E20)
+private val LiveItemLabelColor = Color(0xE64A148C)
 
 /**
  * Dashed guide showing where to lay the fanned cards: one column frame per stack ([columns] = 1 for a

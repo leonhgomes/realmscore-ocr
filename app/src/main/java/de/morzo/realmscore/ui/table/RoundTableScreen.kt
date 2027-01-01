@@ -231,9 +231,23 @@ fun RoundTableScreen(
                 entryKey = scanKey,
                 // A card already seen elsewhere is kept and reported: the earlier photo may be the wrong one.
                 excludedKeys = emptySet(),
-                onScanComplete = { cards, _ ->
-                    viewModel.setCardsFromScan(selected, cards.sortedByLocalizedSuitAndName(context))
+                withItems = selected is Seat.Player,
+                onScanComplete = { result ->
+                    val taken = viewModel.setCardsFromScan(
+                        selected,
+                        result.cards.sortedByLocalizedSuitAndName(context),
+                        result.items,
+                    )
                     scanEntryKey = null
+                    if (taken.isNotEmpty()) {
+                        val locale = context.resources.configuration.locales[0]
+                        val list = taken.joinToString(", ") { (item, index) ->
+                            val name = state.allPlayers[index].name
+                                ?: context.getString(R.string.table_player_default, index + 1)
+                            "${item.displayName(locale)} ($name)"
+                        }
+                        scope.launch { snackbar.showSnackbar(context.getString(R.string.table_items_taken, list)) }
+                    }
                 },
                 onManual = {
                     scanEntryKey = null

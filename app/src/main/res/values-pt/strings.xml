@@ -391,6 +391,15 @@
         <item quantity="one">Usar %d carta</item>
         <item quantity="other">Usar %d cartas</item>
     </plurals>
+    <plurals name="camera_scan_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d itens</item>
+    </plurals>
+    <string name="camera_scan_use_live_items">Usar %s</string>
+    <plurals name="camera_scan_use_live_with_items">
+        <item quantity="one">Usar %1$d carta e %2$s</item>
+        <item quantity="other">Usar %1$d cartas e %2$s</item>
+    </plurals>
     <string name="camera_scan_hint_fan_single">Coloque as cartas em leque, uma sobre a outra (de cima para baixo), dentro do quadro, com cada faixa vermelha do título visível. Depois toque no botão da foto.</string>
     <string name="camera_scan_hint_fan_double">Coloque as cartas em dois leques lado a lado (cada um de cima para baixo), dentro dos quadros, com cada faixa vermelha do título visível. Depois toque no botão da foto.</string>
     <string name="camera_scan_low_light">Está escuro demais. Ilumine melhor ou ligue o flash.</string>
@@ -570,6 +579,7 @@
     <string name="table_undo">Desfazer</string>
     <string name="table_no_cards">Ainda sem cartas</string>
     <string name="table_duplicate">Carta repetida: %1$s (%2$s)</string>
+    <string name="table_items_taken">Itens que estavam com outro jogador: %1$s</string>
     <string name="table_open_jokers">Falta escolher o coringa</string>
     <string name="table_winner">Vencedor</string>
     <string name="table_rename_player">Mudar nome</string>

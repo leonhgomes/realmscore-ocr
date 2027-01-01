@@ -88,7 +88,7 @@ class AppContainer(private val applicationContext: Context) {
 
     // Phase 26 camera scan: the OCR engine is flavour-specific (Tesseract for fdroid, ML Kit for
     // play), built by the active flavour's ScannerFactory and warmed up at app start.
-    val cardScanner: CardScanner by lazy { ScannerFactory.create(applicationContext, cardLookup) }
+    val cardScanner: CardScanner by lazy { ScannerFactory.create(applicationContext, cardLookup, cursedItemLookup) }
 
     val profileRepository: ProfileRepository by lazy {
         ProfileRepositoryImpl(

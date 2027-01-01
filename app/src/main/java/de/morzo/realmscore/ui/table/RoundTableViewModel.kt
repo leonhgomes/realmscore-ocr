@@ -85,14 +85,41 @@ class RoundTableViewModel(
     }
 
     /**
-     * The cards recognised in a photo of [seat]. A hand is replaced, with its joker choices but not its
-     * cursed items, which no photo shows. The discard pile grows, as a full one may take several photos.
+     * What was recognised in a photo of [seat]. A hand is replaced, with its joker choices. The discard
+     * pile grows, as a full one may take several photos, and holds no items.
+     *
+     * Cursed [items] in the photo replace the player's. A photo without any leaves those alone, as they
+     * may have been chosen by hand, and a photo of items only adds them to the hand on screen. Each item
+     * exists once, so the photo takes it from any other player; returns those taken, with the index of
+     * the player who had them.
      */
-    fun setCardsFromScan(seat: Seat, cards: List<CardDefinition>) {
-        when (seat) {
-            is Seat.Player -> updatePlayer(seat.index) { it.withCards(cards).copy(jokerAssignments = emptyMap()) }
-            Seat.Discard -> updateDiscard { it + cards }
+    fun setCardsFromScan(
+        seat: Seat,
+        cards: List<CardDefinition>,
+        items: List<CursedItem> = emptyList(),
+    ): List<Pair<CursedItem, Int>> {
+        if (seat !is Seat.Player) {
+            updateDiscard { it + cards }
+            return emptyList()
         }
+        val taken = _uiState.value.players.flatMapIndexed { index, player ->
+            if (index == seat.index) emptyList() else player.cursedItems.filter { it in items }.map { it to index }
+        }
+        _uiState.update { state ->
+            state.copy(
+                allPlayers = state.allPlayers.mapIndexed { index, player ->
+                    when {
+                        index != seat.index -> player.copy(cursedItems = player.cursedItems - items.toSet())
+                        cards.isEmpty() -> player.copy(cursedItems = (player.cursedItems + items).distinct())
+                        else -> player.withCards(cards).copy(
+                            jokerAssignments = emptyMap(),
+                            cursedItems = items.ifEmpty { player.cursedItems },
+                        )
+                    }
+                },
+            ).rescored()
+        }
+        return taken
     }
 
     /** Puts [card] in the place of [oldKey], or adds it if that is null. */

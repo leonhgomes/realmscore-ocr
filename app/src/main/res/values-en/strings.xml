@@ -441,6 +441,15 @@
         <item quantity="one">Use %d card</item>
         <item quantity="other">Use %d cards</item>
     </plurals>
+    <plurals name="camera_scan_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="camera_scan_use_live_items">Use %s</string>
+    <plurals name="camera_scan_use_live_with_items">
+        <item quantity="one">Use %1$d card and %2$s</item>
+        <item quantity="other">Use %1$d cards and %2$s</item>
+    </plurals>
     <string name="camera_scan_hint_fan_single">Lay the cards as an overlapping fan (top→bottom) inside the frame – each red title strip visible – then tap the shutter.</string>
     <string name="camera_scan_hint_fan_double">Lay the cards as two side-by-side fans (each top→bottom) inside the frames – each red title strip visible – then tap the shutter.</string>
     <string name="camera_scan_low_light">Too dark – add light or enable the flash.</string>
@@ -691,6 +700,7 @@
     <string name="table_undo">Undo</string>
     <string name="table_no_cards">No cards yet</string>
     <string name="table_duplicate">Repeated card: %1$s (%2$s)</string>
+    <string name="table_items_taken">Taken over from other players: %1$s</string>
     <string name="table_open_jokers">Wild card not chosen yet</string>
     <string name="table_winner">Winner</string>
     <string name="table_rename_player">Change name</string>

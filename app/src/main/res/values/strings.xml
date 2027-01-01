@@ -444,6 +444,15 @@
         <item quantity="one">%d Karte übernehmen</item>
         <item quantity="other">%d Karten übernehmen</item>
     </plurals>
+    <plurals name="camera_scan_item_count">
+        <item quantity="one">%d Gegenstand</item>
+        <item quantity="other">%d Gegenstände</item>
+    </plurals>
+    <string name="camera_scan_use_live_items">%s übernehmen</string>
+    <plurals name="camera_scan_use_live_with_items">
+        <item quantity="one">%1$d Karte und %2$s übernehmen</item>
+        <item quantity="other">%1$d Karten und %2$s übernehmen</item>
+    </plurals>
     <string name="camera_scan_hint_fan_single">Lege die Karten überlappend als Fächer (oben→unten) in den Rahmen – jede rote Titelleiste sichtbar – und tippe auf Auslösen.</string>
     <string name="camera_scan_hint_fan_double">Lege die Karten als zwei nebeneinanderliegende Fächer (je oben→unten) in die Rahmen – jede rote Titelleiste sichtbar – und tippe auf Auslösen.</string>
     <string name="camera_scan_low_light">Zu dunkel – mehr Licht oder Blitz aktivieren.</string>
@@ -641,6 +650,7 @@
     <string name="table_undo">Rückgängig</string>
     <string name="table_no_cards">Noch keine Karten</string>
     <string name="table_duplicate">Doppelte Karte: %1$s (%2$s)</string>
+    <string name="table_items_taken">Von anderen Spielern übernommen: %1$s</string>
     <string name="table_open_jokers">Joker noch nicht gewählt</string>
     <string name="table_winner">Sieger</string>
     <string name="table_rename_player">Name ändern</string>

@@ -33,7 +33,10 @@ android {
     flavorDimensions += "distribution"
     productFlavors {
         create("fdroid") { dimension = "distribution" }
-        create("play") { dimension = "distribution" }
+        create("play") {
+            dimension = "distribution"
+            isDefault = true   // Android Studio preselects playDebug on a fresh import
+        }
     }
 
     buildTypes {
@@ -47,6 +50,7 @@ android {
             // Reproducible build hints: deterministic packaging.
         }
         debug {
+            isDefault = true
             applicationIdSuffix = ".debug"
             isMinifyEnabled = false
         }

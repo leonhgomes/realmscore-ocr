@@ -35,7 +35,7 @@ Código em `app/src/main/java/de/morzo/realmscore/`, salvo indicação:
 |---|---|
 | Motor de pontuação (Kotlin puro, sem Android) | `domain/scoring/`, entrada em `ScoringEngine.kt` |
 | Regras das cartas | `domain/scoring/rules/` (`BaseGameRules.kt`, `ExpansionRules.kt`) |
-| OCR comum e comparação de nomes | `data/ocr/` (`CardNameMatcher.kt`, `StringDistance.kt`) |
+| OCR comum e comparação de nomes | `data/ocr/` (`CardNameMatcher.kt`, `StringDistance.kt`; itens amaldiçoados em `CursedItemFinder.kt`) |
 | Scanner ML Kit (o que usamos) | `app/src/play/java/de/morzo/realmscore/data/ocr/MlKitCardScanner.kt` |
 | Scanner Tesseract (não usamos) | `app/src/fdroid/java/de/morzo/realmscore/data/ocr/` |
 | Dados das cartas | `app/src/main/assets/cards/*.json`, lidos por `data/cards/CardLookup.kt` |

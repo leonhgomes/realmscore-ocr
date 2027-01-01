@@ -83,6 +83,7 @@ import de.morzo.realmscore.ui.sandbox.components.cursedItemsSummary
 import de.morzo.realmscore.ui.nav.HIDE_COMPARE_AND_FAVORITES
 import de.morzo.realmscore.ui.sandbox.multihand.MultiHandScreen
 import de.morzo.realmscore.ui.scan.CameraScanScreen
+import de.morzo.realmscore.ui.scan.cameraIsSideways
 import de.morzo.realmscore.ui.util.formatShortDate
 import de.morzo.realmscore.ui.util.sortedByLocalizedSuitAndName
 import kotlinx.coroutines.launch
@@ -184,11 +185,20 @@ fun SandboxScreen(
         state.filledCards.map { it.key }.toSet()
     }
 
+    val cameraSideways = cameraIsSideways()
+    val scanTitle = stringResource(
+        when (scanTarget) {
+            ScanTarget.Hand -> R.string.camera_scan_title
+            ScanTarget.Discard -> R.string.round_summary_discard_title
+        },
+    )
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             if (scanEntryKey != null) {
-                ScanTopBar(target = scanTarget, onClose = { scanEntryKey = null })
+                // Lying on its side, the phone has no height to spare: the camera shows the title itself.
+                if (!cameraSideways) ScanTopBar(title = scanTitle, onClose = { scanEntryKey = null })
             } else if (stage == SandboxStage.CardPick) {
                 CardPickTopBar(onOpenFavorites = openFavorites, onOpenSettings = onOpenSettings)
             } else {
@@ -252,6 +262,8 @@ fun SandboxScreen(
                 // can't lie in the discard pile.
                 excludedKeys = if (scanTarget == ScanTarget.Hand) emptySet() else placedKeys,
                 withItems = scanTarget == ScanTarget.Hand,
+                title = scanTitle,
+                onClose = { scanEntryKey = null },
                 onScanComplete = { result ->
                     val cards = result.cards.sortedByLocalizedSuitAndName(context)
                     when (scanTarget) {
@@ -466,18 +478,9 @@ private fun handLabel(state: SandboxUiState): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ScanTopBar(target: ScanTarget, onClose: () -> Unit) {
+private fun ScanTopBar(title: String, onClose: () -> Unit) {
     TopAppBar(
-        title = {
-            Text(
-                stringResource(
-                    when (target) {
-                        ScanTarget.Hand -> R.string.camera_scan_title
-                        ScanTarget.Discard -> R.string.round_summary_discard_title
-                    },
-                ),
-            )
-        },
+        title = { Text(title) },
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(

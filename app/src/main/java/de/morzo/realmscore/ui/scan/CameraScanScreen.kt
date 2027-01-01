@@ -106,6 +106,9 @@ fun CameraScanScreen(
     modifier: Modifier = Modifier,
     /** Whether cursed items in the picture are read too. */
     withItems: Boolean = false,
+    /** Shown beside the image while [cameraIsSideways], in place of the caller's top bar. */
+    title: String? = null,
+    onClose: (() -> Unit)? = null,
 ) {
     // Key by the entry so each hand/Mittelfeld gets a fresh VM with the right slot count and no
     // carried-over recognition result.
@@ -221,8 +224,10 @@ fun CameraScanScreen(
     }
 
     Box(modifier.fillMaxSize()) {
+        val sideways = cameraIsSideways()
         CameraScanLayout(
-            controls = { sideways, controlsModifier ->
+            sideways = sideways,
+            controls = { controlsModifier ->
                 CameraScanControls(
                     sideways = sideways,
                     hint = hint,
@@ -237,6 +242,8 @@ fun CameraScanScreen(
                     onToggleFlash = { flashOn = !flashOn },
                     onManual = onManual,
                     modifier = controlsModifier,
+                    title = title,
+                    onClose = onClose,
                 )
             },
         ) { imageModifier ->

@@ -3,7 +3,6 @@ package de.morzo.realmscore.ui.scan
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material3.Button
@@ -27,38 +27,50 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.morzo.realmscore.R
 
 /**
+ * Whether the camera puts its controls beside the image. A screen that gives [CameraScanScreen] a title
+ * then leaves out its own top bar: the title stands in the side column and the image gets the height.
+ */
+@Composable
+@ReadOnlyComposable
+fun cameraIsSideways(): Boolean = with(LocalConfiguration.current) { screenWidthDp > screenHeightDp }
+
+/**
  * Puts the [controls] of the camera next to its [image], never on it, so that no card or card name is
- * hidden: in a bar below while the phone is upright, in a column on the right while it lies on its side.
+ * hidden: in a bar below while the phone is upright, in a column on the right while it lies [sideways].
  */
 @Composable
 internal fun CameraScanLayout(
-    controls: @Composable (sideways: Boolean, modifier: Modifier) -> Unit,
+    sideways: Boolean,
+    controls: @Composable (modifier: Modifier) -> Unit,
     modifier: Modifier = Modifier,
     image: @Composable (modifier: Modifier) -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
-        if (maxWidth > maxHeight) {
-            Row(Modifier.fillMaxSize()) {
-                image(Modifier.weight(1f).fillMaxHeight().clipToBounds())
-                controls(true, Modifier.width(SIDE_COLUMN_WIDTH).fillMaxHeight())
-            }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                image(Modifier.weight(1f).fillMaxWidth().clipToBounds())
-                controls(false, Modifier.fillMaxWidth())
-            }
+    val background = modifier.fillMaxSize().background(Color.Black)
+    if (sideways) {
+        Row(background) {
+            image(Modifier.weight(1f).fillMaxHeight().clipToBounds())
+            controls(Modifier.width(SIDE_COLUMN_WIDTH).fillMaxHeight())
+        }
+    } else {
+        Column(background) {
+            image(Modifier.weight(1f).fillMaxWidth().clipToBounds())
+            controls(Modifier.fillMaxWidth())
         }
     }
 }
@@ -79,6 +91,9 @@ internal fun CameraScanControls(
     onToggleFlash: () -> Unit,
     onManual: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown in the side column only, with a close button if [onClose] is given. */
+    title: String? = null,
+    onClose: (() -> Unit)? = null,
 ) {
     val background = modifier.background(MaterialTheme.colorScheme.surface)
     if (sideways) {
@@ -87,6 +102,7 @@ internal fun CameraScanControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (title != null) SideTitle(title, onClose)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 HintOrUse(hint, useText, onUse, Modifier.verticalScroll(rememberScrollState()))
             }
@@ -113,6 +129,29 @@ internal fun CameraScanControls(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SideTitle(title: String, onClose: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (onClose != null) {
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.action_cancel),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        Text(
+            text = title,
+            // Balanced lines, or the number of "Foto: Jogador 1" ends up alone on the second.
+            style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -1,5 +1,8 @@
 package de.morzo.realmscore.ui.sandbox
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Science
@@ -43,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.morzo.realmscore.R
@@ -67,7 +73,11 @@ import de.morzo.realmscore.ui.sandbox.components.HandSlotsRow
 import de.morzo.realmscore.ui.sandbox.components.JokerSection
 import de.morzo.realmscore.ui.sandbox.components.NecromancerRowData
 import de.morzo.realmscore.ui.sandbox.multihand.MultiHandScreen
+import de.morzo.realmscore.ui.scan.CameraScanScreen
 import de.morzo.realmscore.ui.util.formatShortDate
+import de.morzo.realmscore.ui.util.sortedByLocalizedSuitAndName
+import kotlinx.coroutines.launch
+import java.util.UUID
 
 /** The single-hand Sandbox has two stages (spec 25.6): the KartenPick fill flow (only for a fresh,
  *  bottom-bar entry) and the main hand-tweaking screen. "Move to Sandbox" skips straight to Main. */
@@ -103,6 +113,19 @@ fun SandboxScreen(
     var renameOpen by rememberSaveable { mutableStateOf(false) }
     var compareSnapshot by remember { mutableStateOf<HandSnapshot?>(null) }
 
+    // Non-null while the camera is open. Every opening gets its own key and so its own scan ViewModel:
+    // a reused one would hand back the previous photo's cards at once.
+    var scanEntryKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val openCamera = { scanEntryKey = "sandbox-${UUID.randomUUID()}" }
+
+    // A fresh (bottom-bar) entry starts in the KartenPick fill flow; every other launch path arrives
+    // with cards already known and goes straight to the main screen.
+    var stage by rememberSaveable {
+        mutableStateOf(
+            if (launchData is SandboxLaunchData.Empty) SandboxStage.CardPick else SandboxStage.Main,
+        )
+    }
+
     compareSnapshot?.let { snapshot ->
         MultiHandScreen(
             container = container,
@@ -112,13 +135,6 @@ fun SandboxScreen(
         return
     }
 
-    // A fresh (bottom-bar) entry starts in the KartenPick fill flow; every other launch path arrives
-    // with cards already known and goes straight to the main screen.
-    var stage by rememberSaveable {
-        mutableStateOf(
-            if (launchData is SandboxLaunchData.Empty) SandboxStage.CardPick else SandboxStage.Main,
-        )
-    }
     // Auto-advance to the main screen once the hand is full (mirrors the capture flow, spec 25.5).
     LaunchedEffect(state.filledCards.size, stage) {
         if (stage == SandboxStage.CardPick && state.isHandComplete) {
@@ -139,6 +155,10 @@ fun SandboxScreen(
         }
     }
 
+    val scope = rememberCoroutineScope()
+    val cameraDeniedMsg = stringResource(R.string.camera_scan_permission_rationale)
+    BackHandler(enabled = scanEntryKey != null) { scanEntryKey = null }
+
     val placedKeys = remember(state.slots) {
         state.filledCards.map { it.key }.toSet()
     }
@@ -146,7 +166,9 @@ fun SandboxScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            if (stage == SandboxStage.CardPick) {
+            if (scanEntryKey != null) {
+                ScanTopBar(onClose = { scanEntryKey = null })
+            } else if (stage == SandboxStage.CardPick) {
                 CardPickTopBar(onOpenFavorites = onOpenFavorites)
             } else {
                 MainTopBar(
@@ -155,13 +177,14 @@ fun SandboxScreen(
                     starEnabled = state.canSaveFavorite || state.isFavorite,
                     onRename = { renameOpen = true },
                     onToggleFavorite = viewModel::toggleFavorite,
+                    onOpenCamera = openCamera,
                     onOpenFavorites = onOpenFavorites,
                 )
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            if (stage == SandboxStage.Main) {
+            if (stage == SandboxStage.Main && scanEntryKey == null) {
                 SandboxActionBar(
                     onReset = viewModel::reset,
                     onCompare = { compareSnapshot = viewModel.currentSnapshot() },
@@ -180,6 +203,32 @@ fun SandboxScreen(
             return@Scaffold
         }
 
+        scanEntryKey?.let { entryKey ->
+            CameraScanScreen(
+                modifier = Modifier.padding(padding),
+                scanner = container.cardScanner,
+                maxCards = state.slots.size,
+                newSuits = state.newSuits,
+                entryKey = entryKey,
+                // The photo replaces the whole hand, so no card is taken yet.
+                excludedKeys = emptySet(),
+                onScanComplete = { cards, _ ->
+                    viewModel.setCardsFromScan(cards.sortedByLocalizedSuitAndName(context))
+                    // Straight to the points, even if a card is missing: every slot can be tapped there.
+                    stage = SandboxStage.Main
+                    scanEntryKey = null
+                },
+                onManual = {
+                    scanEntryKey = null
+                    // Also called when the permission is denied; say why the camera went away.
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (!granted) scope.launch { snackbarHostState.showSnackbar(cameraDeniedMsg) }
+                },
+            )
+            return@Scaffold
+        }
+
         when (stage) {
             SandboxStage.CardPick -> Column(
                 modifier = Modifier
@@ -195,6 +244,16 @@ fun SandboxScreen(
                     onNewSuitsChange = viewModel::setNewSuits,
                     onPlayerCountChange = viewModel::setPlayerCount,
                 )
+                Button(onClick = openCamera, modifier = Modifier.fillMaxWidth()) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.camera_scan_title))
+                }
+                Spacer(Modifier.height(12.dp))
                 val targetSlot = pickTarget ?: state.slots.indexOfFirst { it is CardSlot.Empty }
                 val targetCard = (state.slots.getOrNull(targetSlot) as? CardSlot.Filled)?.card
                 val pickerExcluded =
@@ -343,6 +402,22 @@ private fun handLabel(state: SandboxUiState): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun ScanTopBar(onClose: () -> Unit) {
+    TopAppBar(
+        title = { Text(stringResource(R.string.camera_scan_title)) },
+        navigationIcon = {
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.action_cancel),
+                )
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun CardPickTopBar(onOpenFavorites: () -> Unit) {
     TopAppBar(
         title = { Text(stringResource(R.string.sandbox_title)) },
@@ -365,6 +440,7 @@ private fun MainTopBar(
     starEnabled: Boolean,
     onRename: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onOpenCamera: () -> Unit,
     onOpenFavorites: () -> Unit,
 ) {
     TopAppBar(
@@ -380,6 +456,12 @@ private fun MainTopBar(
             }
         },
         actions = {
+            IconButton(onClick = onOpenCamera) {
+                Icon(
+                    imageVector = Icons.Default.CameraAlt,
+                    contentDescription = stringResource(R.string.camera_scan_title),
+                )
+            }
             IconButton(onClick = onToggleFavorite, enabled = starEnabled) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,

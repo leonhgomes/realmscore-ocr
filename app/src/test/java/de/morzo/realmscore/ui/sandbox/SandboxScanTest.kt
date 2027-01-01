@@ -1,0 +1,88 @@
+package de.morzo.realmscore.ui.sandbox
+
+import de.morzo.realmscore.data.cards.CardLookup
+import de.morzo.realmscore.domain.scoring.JokerAssignment
+import de.morzo.realmscore.domain.scoring.TestFixture
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** Filling the Sandbox hand from a photo ([SandboxViewModel.setCardsFromScan]). */
+class SandboxScanTest {
+
+    private val lookup = CardLookup { path: String ->
+        listOf("src/main/assets/$path", "app/src/main/assets/$path").map(::File).first { it.exists() }.inputStream()
+    }
+
+    private fun viewModel() = SandboxViewModel(
+        launchData = SandboxLaunchData.Empty,
+        cardLookup = lookup,
+        engine = TestFixture.engine,
+        optimalSolver = TestFixture.solver,
+        handCardRepo = null,
+        roundRepo = null,
+        gameRepo = null,
+        profileRepo = null,
+        favoriteRepo = null,
+    )
+
+    private val baseHand = TestFixture.hand(
+        "dragon", "necromancer", "bell_tower", "forest", "rangers", "unicorn", "great_flood",
+    )
+
+    private fun SandboxViewModel.keys() = uiState.value.filledCards.map { it.key }
+
+    @Test
+    fun `a full photo fills the hand and scores it`() {
+        val vm = viewModel()
+        vm.setCardsFromScan(baseHand)
+        val state = vm.uiState.value
+        assertEquals(baseHand.map { it.key }, vm.keys())
+        assertTrue(state.isHandComplete)
+        assertEquals(TestFixture.score(*baseHand.map { it.key }.toTypedArray()).totalScore, state.score)
+    }
+
+    @Test
+    fun `cards the photo missed stay open and can be added and corrected`() {
+        val vm = viewModel()
+        vm.setCardsFromScan(baseHand.take(5))
+        assertEquals(SANDBOX_SLOT_COUNT, vm.uiState.value.slots.size)
+        assertFalse(vm.uiState.value.isHandComplete)
+
+        vm.setCardInSlot(5, TestFixture.card("unicorn"))
+        vm.setCardInSlot(0, TestFixture.card("great_flood"))
+        assertEquals(
+            listOf("great_flood", "necromancer", "bell_tower", "forest", "rangers", "unicorn"),
+            vm.keys(),
+        )
+    }
+
+    @Test
+    fun `with the new suits a ninth card fits and the switch stays on`() {
+        val vm = viewModel()
+        vm.setNewSuits(true)
+        vm.setPlayerCount(3)
+        val cards = TestFixture.newSuitsCards.take(10)
+        vm.setCardsFromScan(cards)
+        val state = vm.uiState.value
+        assertEquals(cards.take(9).map { it.key }, vm.keys())
+        assertTrue(state.newSuits)
+        assertEquals(3, state.playerCount)
+    }
+
+    @Test
+    fun `a new photo replaces the previous hand with its name and choices`() {
+        val vm = viewModel()
+        vm.setCardsFromScan(baseHand)
+        vm.renameHand("Rodada 1")
+        vm.setJokerAssignment("necromancer", JokerAssignment("necromancer", "king"))
+
+        vm.setCardsFromScan(baseHand.take(3))
+        assertEquals(3, vm.uiState.value.filledCards.size)
+        assertNull(vm.uiState.value.handName)
+        assertTrue(vm.uiState.value.jokerAssignments.isEmpty())
+    }
+}

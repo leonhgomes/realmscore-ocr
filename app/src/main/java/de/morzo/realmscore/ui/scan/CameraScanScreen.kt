@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,8 +64,9 @@ import de.morzo.realmscore.data.ocr.RedBannerDetector
 import de.morzo.realmscore.domain.model.CardDefinition
 
 /**
- * Camera card scan (Phase 26), rendered *inside* RoundCaptureScreen's scaffold (so the player
- * dropdown stays usable — the user can switch which hand / the Mittelfeld to scan). A single photo is
+ * Camera card scan (Phase 26), rendered *inside* the caller's scaffold: RoundCaptureScreen (so the
+ * player dropdown stays usable — the user can switch which hand / the Mittelfeld to scan) and the
+ * Sandbox. A single photo is
  * recognised into best-match cards ([onScanComplete]); [onManual] drops to manual entry (also used
  * when the camera permission is denied). No confirmation sheet — correction happens in the player
  * stage.
@@ -124,7 +126,18 @@ fun CameraScanScreen(
     // 1 stack for a 7-card hand, 2 side-by-side stacks for the 10/12 Mittelfeld (mirrors the detector).
     val columns = remember(maxCards) { RedBannerDetector.columnsFor(maxCards) }
 
+    val preview = remember { Preview.Builder().build() }
     val imageCapture = remember { ImageCapture.Builder().build() }
+    // The camera is bound to the surrounding screen's lifecycle, which outlives this composable, so
+    // release it on leaving. Listeners run in order: a bind still pending is undone as well.
+    DisposableEffect(Unit) {
+        onDispose {
+            val providerFuture = ProcessCameraProvider.getInstance(context)
+            providerFuture.addListener({
+                runCatching { providerFuture.get().unbind(preview, imageCapture) }
+            }, ContextCompat.getMainExecutor(context))
+        }
+    }
     var flashOn by remember { mutableStateOf(false) }
     LaunchedEffect(flashOn) {
         imageCapture.flashMode =
@@ -158,9 +171,7 @@ fun CameraScanScreen(
                 val providerFuture = ProcessCameraProvider.getInstance(ctx)
                 providerFuture.addListener({
                     val provider = providerFuture.get()
-                    val preview = Preview.Builder().build().also {
-                        it.surfaceProvider = previewView.surfaceProvider
-                    }
+                    preview.surfaceProvider = previewView.surfaceProvider
                     runCatching {
                         provider.unbindAll()
                         provider.bindToLifecycle(

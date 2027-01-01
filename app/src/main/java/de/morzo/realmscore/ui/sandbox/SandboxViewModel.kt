@@ -348,6 +348,23 @@ class SandboxViewModel(
         }
     }
 
+    /**
+     * Replaces the whole hand with the cards recognised in a photo. It is a new hand, so everything
+     * tied to the previous one (joker choices, name, favorite link, round origin) goes, as in [reset].
+     * Cards beyond the slot count are dropped; slots the photo did not fill stay empty to be picked.
+     */
+    fun setCardsFromScan(cards: List<CardDefinition>) {
+        _uiState.update { state ->
+            SandboxUiState(
+                slots = List(slotCountFor(state.newSuits)) { index ->
+                    cards.getOrNull(index)?.let { CardSlot.Filled(it) } ?: CardSlot.Empty
+                },
+                newSuits = state.newSuits,
+                playerCount = state.playerCount,
+            ).recomputeScore()
+        }
+    }
+
     fun clearSlot(slotIndex: Int) {
         _uiState.update { state ->
             if (slotIndex !in state.slots.indices) return@update state

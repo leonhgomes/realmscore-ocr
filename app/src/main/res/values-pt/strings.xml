@@ -180,7 +180,7 @@
     <string name="joker_action_fountain">soma a força de</string>
     <string name="joker_action_necromancer">pega</string>
     <string name="joker_book_to">para</string>
-    <string name="sandbox_joker_unset">— não definido —</string>
+    <string name="sandbox_joker_unset">— escolher —</string>
     <string name="sandbox_choice_section_title">Escolhas das cartas</string>
     <string name="sandbox_choice_island">Ilha remove a penalidade de</string>
     <string name="sandbox_choice_fountain">Fonte da Vida soma a força de</string>

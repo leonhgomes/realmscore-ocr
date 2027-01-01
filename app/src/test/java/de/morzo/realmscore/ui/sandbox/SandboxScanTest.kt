@@ -4,7 +4,6 @@ import de.morzo.realmscore.data.cards.CardLookup
 import de.morzo.realmscore.domain.scoring.JokerAssignment
 import de.morzo.realmscore.domain.scoring.TestFixture
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,7 +40,6 @@ class SandboxScanTest {
         vm.setCardsFromScan(baseHand)
         val state = vm.uiState.value
         assertEquals(baseHand.map { it.key }, vm.keys())
-        assertTrue(state.isHandComplete)
         assertEquals(TestFixture.score(*baseHand.map { it.key }.toTypedArray()).totalScore, state.score)
     }
 
@@ -49,9 +47,7 @@ class SandboxScanTest {
     fun `cards the photo missed stay open and can be added and corrected`() {
         val vm = viewModel()
         vm.setCardsFromScan(baseHand.take(5))
-        // Seven cards, plus the one the Necromancer may have pulled.
-        assertEquals(SANDBOX_SLOT_COUNT + 1, vm.uiState.value.slots.size)
-        assertFalse(vm.uiState.value.isHandComplete)
+        assertEquals("the cards and one slot to add another", 6, vm.uiState.value.slots.size)
 
         vm.setCardInSlot(5, TestFixture.card("unicorn"))
         vm.setCardInSlot(0, TestFixture.card("great_flood"))
@@ -62,16 +58,26 @@ class SandboxScanTest {
     }
 
     @Test
-    fun `with the new suits a ninth card fits and the switch stays on`() {
+    fun `a hand may have any size`() {
         val vm = viewModel()
         vm.setNewSuits(true)
         vm.setPlayerCount(3)
-        val cards = TestFixture.newSuitsCards.take(10)
+        val cards = TestFixture.newSuitsCards.take(12)
         vm.setCardsFromScan(cards)
         val state = vm.uiState.value
-        assertEquals(cards.take(9).map { it.key }, vm.keys())
+        assertEquals(cards.map { it.key }, vm.keys())
         assertTrue(state.newSuits)
         assertEquals(3, state.playerCount)
+        assertTrue(state.canSaveFavorite)
+
+        vm.clearSlot(3)
+        assertEquals(cards.map { it.key } - cards[3].key, vm.keys())
+        assertEquals("one empty slot, at the end", 12, vm.uiState.value.slots.size)
+        assertEquals(CardSlot.Empty, vm.uiState.value.slots.last())
+
+        vm.setCardInSlot(11, cards[3])
+        assertEquals(12, vm.keys().size)
+        assertEquals(13, vm.uiState.value.slots.size)
     }
 
     @Test

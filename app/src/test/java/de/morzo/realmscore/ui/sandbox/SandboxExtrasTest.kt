@@ -70,20 +70,6 @@ class SandboxExtrasTest {
     }
 
     @Test
-    fun `the Portal asks for an eighth card in the base game`() {
-        val vm = viewModel()
-        vm.setCursedItemsEnabled(true)
-        assertEquals(8, vm.state.slots.size)
-        vm.setCardsFromScan(baseHand)
-        assertTrue(vm.state.isHandComplete)
-
-        vm.toggleCursedItem(portal.key)
-        assertFalse(vm.state.isHandComplete)
-        vm.setCardInSlot(7, cards("king").single())
-        assertTrue(vm.state.isHandComplete)
-    }
-
-    @Test
     fun `the discard pile scores the Undead`() {
         val vm = viewModel()
         vm.setNewSuits(true)
@@ -176,54 +162,35 @@ class SandboxExtrasTest {
 
         val right = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot().withoutHand()))
         assertTrue(right.state.filledCards.isEmpty())
-        assertEquals(9, right.state.slots.size)
         assertEquals(0, right.state.score)
         assertEquals(3, right.state.playerCount)
         assertEquals(listOf("rangers"), right.discardKeys())
     }
 
     @Test
-    fun `a photographed hand may hold the card the Necromancer already pulled`() {
+    fun `a Necromancer that already pulled is offered no second card`() {
         val vm = viewModel()
         vm.addDiscardFromScan(cards("queen", "princess"))
         val photo = baseHand + cards("king")
-        assertEquals(photo.size, vm.maxScannedHand)
-        vm.setCardsFromScan(vm.handFromScan(photo))
+        vm.setCardsFromScan(photo)
 
         assertEquals(photo, vm.state.filledCards)
-        assertTrue(vm.state.isHandComplete)
-        assertNull("no second pull is offered", vm.state.pullingNecromancer)
+        assertNull(vm.state.pullingNecromancer)
         assertEquals(TestFixture.score(*photo.map { it.key }.toTypedArray()).totalScore, vm.state.score)
     }
 
     @Test
-    fun `without a Necromancer the least certain extra card is dropped`() {
+    fun `switching the items off loses no card`() {
         val vm = viewModel()
-        val hand = baseHand.filter { it.key != "necromancer" } + cards("king")
-        assertEquals(hand, vm.handFromScan(hand + cards("queen")))
-    }
-
-    @Test
-    fun `the pull slot follows the Necromancer and its pick`() {
-        val vm = viewModel()
-        vm.setCardsFromScan(baseHand)
-        assertEquals(8, vm.state.slots.size)
-
-        vm.setNecromancerPick("king")
-        vm.addDiscardCard(cards("king").single())
-        assertEquals("the pick in the app takes the place of the slot", 7, vm.state.slots.size)
-        vm.clearNecromancerPick()
-        assertEquals(8, vm.state.slots.size)
-
-        vm.setNecromancerPick("king")
         vm.setCursedItemsEnabled(true)
-        vm.setCardInSlot(7, cards("queen").single())
-        assertNull("the eighth card is the pull", vm.necromancerPick)
-
+        val hand = baseHand + cards("king", "queen", "princess")
+        vm.setCardsFromScan(hand)
         vm.setCursedItemsEnabled(false)
-        assertEquals("no card is lost", 8, vm.state.filledCards.size)
-        vm.setCardInSlot(baseHand.indexOfFirst { it.key == "necromancer" }, cards("princess").single())
-        assertEquals(8, vm.state.filledCards.size)
+        assertEquals(hand, vm.state.filledCards)
+
+        val compare = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot()))
+        assertEquals(hand, compare.state.filledCards)
+        assertEquals(vm.state.score, compare.state.score)
     }
 
     @Test

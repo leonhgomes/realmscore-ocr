@@ -1,60 +1,118 @@
-# CLAUDE.md — Project notes for Claude Code
+# CLAUDE.md: guia do projeto para o Claude Code
 
-Auto-loaded every session. Keep concise; HANDOFF.md and `specs/00-vision.md` carry the broader context.
+Este arquivo é carregado em toda sessão. Mantenha-o curto.
 
-## Project
+## Idioma
 
-- **Path:** `C:\Users\basti\AndroidApps\FantasyRealmScoringApp` (Windows 11)
-- **Stack:** Android, Kotlin 2.2.10, AGP 9.2.1, Gradle 9.4.1, Compose BOM 2026.02.01, Room 2.7.2, KSP 2.2.10-2.0.2 — see `gradle/libs.versions.toml`.
-- **JDK used by Gradle:** JBR 21 bundled with Android Studio.
-- **Specs:** numbered phases in `specs/` are the source of truth. Don't edit them.
-- **Conversation language:** German (Code-Identifier auf Englisch).
+- **Responda sempre em português do Brasil**, inclusive em planos, resumos e pull requests.
+- Identificadores no código ficam em inglês.
+- A documentação interna e parte dos comentários do autor original estão em alemão. Explique em
+  português quando for relevante e não traduza esses arquivos sem que alguém peça.
 
-## Building from this environment (verified)
+## O que é o projeto
 
-`JAVA_HOME` is supplied to the build via the `env` block in `.claude/settings.local.json`, so
-**do not** set it inline. Use the clean relative form via the **PowerShell tool** (the shell already
-runs in the project root):
+App Android que pontua mãos do jogo de cartas *Fantasy Realms*. É um fork pessoal do
+[RealmScore](https://github.com/BastianSetter/realmscore), de Bastian Setter.
+
+Objetivo do fork: fotografar a mão no fim da rodada, reconhecer as cartas no próprio celular, deixar
+o jogador conferir a lista e mostrar os pontos de cada carta e o total.
+
+Decisões já tomadas:
+
+- OCR no aparelho com Google ML Kit, sem internet. A API do Claude é só plano B.
+- A variante usada é **`playDebug`**.
+- Jogo base em português (edição brasileira) e expansão Cursed Hoard em inglês, com a tradução
+  colada por cima das cartas.
+- Os nomes em português vêm das cartas físicas do Leonardo. **Não invente nem traduza nomes de
+  cartas**; se faltar um, pergunte.
+- Cada carta tem um `key` único. Os nomes em cada idioma apontam para esse `key`.
+
+## Onde ficam as partes principais
+
+Código em `app/src/main/java/de/morzo/realmscore/`, salvo indicação:
+
+| Parte | Onde |
+|---|---|
+| Motor de pontuação (Kotlin puro, sem Android) | `domain/scoring/`, entrada em `ScoringEngine.kt` |
+| Regras das cartas | `domain/scoring/rules/` (`BaseGameRules.kt`, `ExpansionRules.kt`) |
+| OCR comum e comparação de nomes | `data/ocr/` (`CardNameMatcher.kt`, `StringDistance.kt`) |
+| Scanner ML Kit (o que usamos) | `app/src/play/java/de/morzo/realmscore/data/ocr/MlKitCardScanner.kt` |
+| Scanner Tesseract (não usamos) | `app/src/fdroid/java/de/morzo/realmscore/data/ocr/` |
+| Dados das cartas | `app/src/main/assets/cards/*.json`, lidos por `data/cards/CardLookup.kt` |
+| Telas de câmera e de teste do scanner | `ui/scan/` |
+| Captura e correção da mão | `ui/game/RoundCaptureScreen.kt`, `ui/handentry/` |
+| Sandbox | `ui/sandbox/` |
+| Banco de dados (Room) | `data/db/`, esquemas em `app/schemas/` |
+| Injeção de dependências (manual, sem Hilt) | `di/AppContainer.kt` |
+| Textos da interface | `app/src/main/res/values/` (alemão, padrão) e `values-en/` |
+| Testes unitários | `app/src/test/` |
+
+`domain/` não deve depender do Android. As exceções existentes são `domain/stats/random/Providers.kt` e
+`domain/usecase/settings/ResetUseCase.kt`.
+
+## Compilar e testar (Windows)
+
+Rode na raiz do projeto. A forma `./gradlew.bat` funciona no PowerShell e no Git Bash; no Prompt de
+Comando, use `gradlew.bat`.
 
 ```powershell
-# Fast iteration — Kotlin-only compile (~1 min cold, seconds incremental)
-./gradlew.bat :app:compileFdroidDebugKotlin --console=plain 2>&1 | Select-Object -Last 80
+# Testes unitários: rode depois de qualquer mudança de lógica
+./gradlew.bat :app:testPlayDebugUnitTest --console=plain
+
+# Uma classe de teste só
+./gradlew.bat :app:testPlayDebugUnitTest --tests "*ExpansionScoringTest" --console=plain
+
+# Só compilar o Kotlin: a checagem mais rápida
+./gradlew.bat :app:compilePlayDebugKotlin --console=plain
+
+# APK de debug: valida recursos, KSP/Room e empacotamento
+./gradlew.bat :app:assemblePlayDebug --console=plain
 ```
 
-```powershell
-# Full debug APK — needed to actually validate end-to-end (~2 min)
-./gradlew.bat :app:assembleFdroidDebug --console=plain 2>&1 | Select-Object -Last 30
-```
+- Use sempre o nome com a variante. `assembleDebug` compila as duas (`play` e `fdroid`), e tarefas
+  como `compileDebugKotlin`, citadas em documentos antigos, não existem mais.
+- O Gradle usa o Java 21 embutido no Android Studio. Se aparecer erro de `JAVA_HOME`, aponte a
+  variável de ambiente do Windows para a pasta `jbr` do Android Studio (normalmente
+  `C:\Program Files\Android\Android Studio\jbr`) e abra um terminal novo. Não grave esse caminho no
+  repositório.
+- Para encurtar a saída no PowerShell, acrescente `2>&1 | Select-Object -Last 80`.
 
-> **Flavors (Phase 26):** the app has two product flavors, `fdroid` (Tesseract OCR, FOSS) and `play`
-> (ML Kit OCR). There is **no plain `debug` variant anymore** — use the flavored task names
-> (`compileFdroidDebugKotlin` / `assembleFdroidDebug`, or the `Play` equivalents). `assembleDebug`
-> still works as an aggregate that builds *both* flavors. Pick the active variant in Android Studio's
-> **Build Variants** panel.
+## Testar no celular
 
-> ⚠️ **Do NOT** use the old inline form `$env:JAVA_HOME="..."; & "C:\...\gradlew.bat" ...`. Claude
-> Code checks each `;`/`|` sub-command against the allowlist separately, and the auto-generated
-> rules for the `& "C:\...gradlew.bat"` part double the backslashes, so they never match → you get
-> re-prompted every run and accumulate dead duplicate rules. The clean `./gradlew.bat *` form is
-> allowlisted and matches. See the `feedback_gradle_invocation_permissions` memory.
+O Leonardo roda o app pelo botão Run do Android Studio, com `playDebug` em **Build Variants** e o
+celular no cabo. O emulador não serve para testar a câmera. Compilar não prova que a tela funciona:
+ao terminar uma mudança visível, diga o que ele deve conferir no celular.
 
-Notes:
-- `--console=plain` keeps output diff-friendly.
-- `2>&1 | Select-Object -Last N` keeps the tool output under the token cap. Bump N (60/80/200) if a stack trace gets cut off.
-- For a faster correctness check use `:app:compileFdroidDebugKotlin`. Use `:app:assembleFdroidDebug` when you need to confirm resources, KSP/Room, and packaging together.
-- F-Droid-Check (must return nothing) — **target the fdroid config**, since the `play` flavor legitimately contains ML Kit: `./gradlew.bat :app:dependencies --configuration fdroidDebugRuntimeClasspath` piped through `Select-String -Pattern "(gms|firebase|mlkit|google-services)"`.
+O texto bruto do OCR aparece em Configurações > Debug > **Scanner-Test**, que só existe em builds de
+debug.
 
-## Manual UI testing (Emulator)
+## Versões e problemas conhecidos
 
-This session did **not** verify behavior in an emulator — only build success. For golden-path UI tests the user runs the APK via Android Studio's Run button on an AVD. Spec acceptance checklists (e.g. `specs/02-Hauptmenue.md` §Akzeptanzkriterien) describe the click-paths; ask the user to walk them after a phase is built. See HANDOFF.md for the Gradle-Sync / Run-Configuration troubleshooting list if the IDE side regresses.
+- Kotlin 2.2.10, AGP 9.2.1, Gradle 9.4.1, KSP 2.2.10-2.0.2, Room 2.7.2, Compose BOM 2026.02.01,
+  minSdk 29. A fonte da verdade é `gradle/libs.versions.toml` e `app/build.gradle.kts`.
+- **AGP 9 + KSP:** `android.disallowKotlinSourceSets=false` em `gradle.properties` é necessário
+  enquanto o KSP não for compatível com o AGP 9. O aviso na compilação é esperado.
+- **Ícones:** `Icons.Default.*` depende de `androidx-compose-material-icons-extended`, já declarado.
+  Use `Icons.AutoMirrored.Filled.List`, porque `Icons.Filled.List` está obsoleto.
+- **Banco de dados:** toda mudança de esquema precisa de uma `Migration` em
+  `data/db/migration/Migrations.kt`, registrada no `AppContainer`. Sem ela, o Room apaga todos os
+  dados do usuário. Hoje falta a migração 8 para 9.
+- **Variante `fdroid`:** não pode conter bibliotecas do Google. Ao mexer em dependências, mantenha o
+  ML Kit só em `playImplementation`. Este comando não deve devolver nada:
+  `./gradlew.bat :app:dependencies --configuration fdroidDebugRuntimeClasspath | Select-String -Pattern "(gms|firebase|mlkit|google-services)"`
 
-## Known build pitfalls (already worked around)
+## Documentação do autor original (em alemão)
 
-- **AGP 9 + KSP 2.2.10-2.0.2 conflict:** `gradle.properties` sets `android.disallowKotlinSourceSets=false` — keep it until KSP releases an AGP-9-compatible version. The warning during compile is expected.
-- **Material icons:** `Icons.Default.*` requires `androidx-compose-material-icons-extended` (declared in `libs.versions.toml`, wired into `app/build.gradle.kts` in Phase 02). `Icons.Filled.List` is deprecated → use `Icons.AutoMirrored.Filled.List`.
+- `docs/`: arquitetura, modelo de dados, telas e motor de pontuação. É a melhor referência, mas
+  descreve a versão 1.1.0; câmera, sincronização e expansão vieram depois. Em caso de conflito, vale
+  o código.
+- `specs/`: especificações por fase, começando por `00-vision.md`. São registro histórico; não edite.
+- `HANDOFF*.md` e `PLAN-*.md`: anotações de fases passadas. O `HANDOFF.md` está quase todo
+  desatualizado.
 
-## Permissions allowlist (`.claude/settings.local.json`)
+## Regras de trabalho
 
-The local allowlist already covers the build commands above with wildcards, plus `Bash(./gradlew *)`, `Bash(rm *.kt)`, `Bash(ls *)`.
-
-**Standing instruction from the user:** any time a build / test / development command triggers a permission prompt and the user approves it, also write a matching rule into `.claude/settings.local.json` so the same kind of command doesn't re-prompt next time. Prefer one broad wildcard pattern (e.g. `PowerShell(<prefix> *)`, `Bash(./gradlew *)`) over stacking multiple literal entries that only differ in tail arguments. Do not silently allow-list one-off destructive commands the user explicitly only approved for that single invocation — only commands that fit a recurring dev/test pattern.
+- Faça uma mudança pequena por vez, com teste unitário junto quando houver lógica.
+- Não versione `.claude/settings.local.json`: ele guarda permissões e caminhos de um computador só.
+- Licença GPL-3.0-or-later: mantenha o `LICENSE`, os créditos ao autor original e o aviso de app não
+  oficial do `README.md`.

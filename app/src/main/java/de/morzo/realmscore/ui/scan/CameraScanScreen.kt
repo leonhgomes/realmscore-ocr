@@ -73,6 +73,8 @@ import de.morzo.realmscore.domain.model.CardDefinition
 fun CameraScanScreen(
     scanner: CardScanner,
     maxCards: Int,
+    /** Whether the expansion's new suits are in play; decides which cards the photo may contain. */
+    newSuits: Boolean,
     entryKey: String,
     excludedKeys: Set<String>,
     onScanComplete: (cards: List<CardDefinition>, skippedConflicts: Int) -> Unit,
@@ -83,7 +85,7 @@ fun CameraScanScreen(
     // carried-over recognition result.
     val vm: CameraScanViewModel = viewModel(
         key = "camera-scan-$entryKey",
-        factory = CameraScanViewModel.Factory(scanner, maxCards, excludedKeys),
+        factory = CameraScanViewModel.Factory(scanner, maxCards, newSuits, excludedKeys),
     )
     val state by vm.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current

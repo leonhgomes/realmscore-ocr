@@ -43,18 +43,20 @@ class PortugueseNamesTest {
         val pools = listOf(false, true).map { lookup.cardsFor(it) }
         for ((title, key) in listOf("3 Bobo da Corte" to "jester", "Fenix" to "phoenix", "14 Fênix" to "phoenix", "Jester" to "jester")) {
             assertTrue(title, pools.all { pool -> pool.any { it.key == key } })
-            val (best, second) = CardNameMatcher(lookup).scoredCandidates(title)
-            assertEquals(title, key, best.card.key)
-            assertEquals(title, 1f, best.score, 0f)
-            // 0.65 is the scanner's floor: with the right card gone, nothing else may be accepted.
-            assertTrue("$title ~ ${second.card.key} ${second.score}", second.score < 0.65f)
+            for (newSuits in listOf(false, true)) {
+                val (best, second) = CardNameMatcher(lookup).scoredCandidates(title, newSuits)
+                assertEquals(title, key, best.card.key)
+                assertEquals(title, 1f, best.score, 0f)
+                // 0.65 is the scanner's floor: with the right card gone, nothing else may be accepted.
+                assertTrue("$title ~ ${second.card.key} ${second.score}", second.score < 0.65f)
+            }
         }
     }
 
     /** The title is printed on two lines, and ML Kit reports each line on its own. */
     @Test
     fun `second title line of the Book of Changes clears the scanner's floor`() {
-        val best = CardNameMatcher(lookup).scoredCandidates("Transfiguração").first()
+        val best = CardNameMatcher(lookup).scoredCandidates("Transfiguração", newSuits = true).first()
         assertEquals("book_of_changes", best.card.key)
         assertTrue("score ${best.score}", best.score >= 0.65f)
     }

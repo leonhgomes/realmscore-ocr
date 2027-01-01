@@ -68,6 +68,8 @@ interface CardScanner {
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
+        /** Whether the expansion's new suits are in play, i.e. which card pool the titles belong to. */
+        newSuits: Boolean,
         /** Cards already placed in other entries this round — never assigned again (cards are unique). */
         excludedKeys: Set<String> = emptySet(),
     ): ScanResult
@@ -77,6 +79,7 @@ interface CardScanner {
         source: Bitmap,
         rotationDegrees: Int,
         maxCards: Int,
+        newSuits: Boolean,
     ): ScanReport
 }
 

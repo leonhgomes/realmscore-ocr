@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +49,7 @@ import de.morzo.realmscore.data.ocr.CardScanner
 import de.morzo.realmscore.data.ocr.ScanImageOps
 import de.morzo.realmscore.data.ocr.ScanRegion
 import de.morzo.realmscore.data.ocr.ScanStage
+import de.morzo.realmscore.domain.game.HandRules
 import kotlin.math.roundToInt
 
 /**
@@ -73,7 +75,12 @@ fun ScanDebugScreen(
     val whiteMin = remember { mutableFloatStateOf(ScanImageOps.titleBorderWhite) }
     val whiteMax = remember { mutableFloatStateOf(ScanImageOps.titleTextWhite) }
     // How many cards the picked photo holds — drives the fan layout (≤7 = one stack, 10/12 = two stacks).
-    val maxCards = remember { mutableIntStateOf(FAN_HAND_CARDS) }
+    // A free photo has no layout, so there the default is the largest hand (9, with a Genie).
+    val maxCards = remember {
+        mutableIntStateOf(if (scanner.usesFanLayout) FAN_HAND_CARDS else HandRules.HAND_CAP)
+    }
+    // Card pool to match against: base game only, or with the expansion's new suits.
+    val newSuits = remember { mutableStateOf(true) }
 
     fun loadBitmap(uri: Uri): Bitmap? = runCatching {
         val source = ImageDecoder.createSource(context.contentResolver, uri)
@@ -95,13 +102,13 @@ fun ScanDebugScreen(
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri: Uri? ->
-        if (uri != null) loadBitmap(uri)?.let { vm.analyze(it, 0, maxCards.intValue) }
+        if (uri != null) loadBitmap(uri)?.let { vm.analyze(it, 0, maxCards.intValue, newSuits.value) }
     }
     val cameraLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicturePreview(),
     ) { bitmap: Bitmap? ->
         if (bitmap != null) {
-            vm.analyze(bitmap.copy(Bitmap.Config.ARGB_8888, false), 0, maxCards.intValue)
+            vm.analyze(bitmap.copy(Bitmap.Config.ARGB_8888, false), 0, maxCards.intValue, newSuits.value)
         }
     }
 
@@ -146,13 +153,21 @@ fun ScanDebugScreen(
                             onClick = {
                                 if (maxCards.intValue != choice) {
                                     maxCards.intValue = choice
-                                    vm.reanalyze(choice)
+                                    vm.reanalyze(choice, newSuits.value)
                                 }
                             },
                             label = { Text("$choice") },
                         )
                     }
                 }
+                FilterChip(
+                    selected = newSuits.value,
+                    onClick = {
+                        newSuits.value = !newSuits.value
+                        vm.reanalyze(maxCards.intValue, newSuits.value)
+                    },
+                    label = { Text("Cursed Hoard (neue Farben)") },
+                )
             }
             item {
                 Text(
@@ -338,7 +353,7 @@ fun ScanDebugScreen(
 private const val FAN_HAND_CARDS = 7
 
 /** Selectable card counts: 7 = a hand (one stack), 10/12 = the Mittelfeld (two side-by-side stacks). */
-private val FAN_CARD_CHOICES = listOf(7, 10, 12)
+private val FAN_CARD_CHOICES = listOf(7, 9, 10, 12)
 
 @Composable
 private fun StageCard(index: Int, stage: ScanStage) {

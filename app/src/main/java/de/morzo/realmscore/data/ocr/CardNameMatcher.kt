@@ -9,11 +9,17 @@ import de.morzo.realmscore.data.cards.CardLookup
  */
 class CardNameMatcher(private val cardLookup: CardLookup) {
 
-    /** Top fuzzy-match candidates for an OCR line, highest score first. */
-    fun scoredCandidates(ocrText: String): List<CandidateScore> {
+    /**
+     * Top fuzzy-match candidates for an OCR line, highest score first.
+     *
+     * Only the cards of the pool in play are searched. The expansion reprints eight base cards under the
+     * same name, so the title alone cannot tell which version lies on the table: [newSuits] decides.
+     */
+    fun scoredCandidates(ocrText: String, newSuits: Boolean): List<CandidateScore> {
         val needle = StringDistance.normalize(ocrText)
         if (needle.length < MIN_OCR_LENGTH) return emptyList()
-        return cardLookup.getAll()
+        if (needle in SUIT_LABELS) return emptyList()
+        return cardLookup.cardsFor(newSuits)
             .map { card ->
                 // Full ratio (not partial): a card name *embedded* in a rule line ("…mit Regensturm…")
                 // must NOT score 100%. The value digits are already dropped by normalize, so the
@@ -23,5 +29,10 @@ class CardNameMatcher(private val cardLookup: CardLookup) {
                 CandidateScore(card, score)
             }
             .sortedByDescending { it.score }
+    }
+
+    private companion object {
+        /** Suit labels printed on the card's side strip that look enough like a name (Island, Wald) to pass. */
+        val SUIT_LABELS = setOf("land", "wild")
     }
 }

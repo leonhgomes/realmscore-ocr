@@ -29,6 +29,7 @@ data class CameraScanUiState(
 class CameraScanViewModel(
     private val scanner: CardScanner,
     private val maxCards: Int,
+    private val newSuits: Boolean,
     private val excludedKeys: Set<String>,
 ) : ViewModel() {
 
@@ -39,7 +40,7 @@ class CameraScanViewModel(
         if (_uiState.value.isRecognizing) return
         _uiState.update { it.copy(isRecognizing = true, recognitionFailed = false) }
         viewModelScope.launch {
-            val result = scanner.recognizeMultiple(bitmap, rotationDegrees, maxCards, excludedKeys)
+            val result = scanner.recognizeMultiple(bitmap, rotationDegrees, maxCards, newSuits, excludedKeys)
             _uiState.update {
                 if (result.cards.isEmpty()) {
                     it.copy(isRecognizing = false, recognitionFailed = true)
@@ -61,10 +62,11 @@ class CameraScanViewModel(
     class Factory(
         private val scanner: CardScanner,
         private val maxCards: Int,
+        private val newSuits: Boolean,
         private val excludedKeys: Set<String>,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            CameraScanViewModel(scanner, maxCards, excludedKeys) as T
+            CameraScanViewModel(scanner, maxCards, newSuits, excludedKeys) as T
     }
 }

@@ -28,7 +28,7 @@ class CardNameMatcherTest {
         val matcher = CardNameMatcher(lookup(dragonPt))
         // The last spelling is "a" plus a combining tilde.
         for (text in listOf("Dragao", "DRAGÃO", "Dragão", "30 Dragão", "Draga\u0303o")) {
-            val best = matcher.scoredCandidates(text).first()
+            val best = matcher.scoredCandidates(text, newSuits = false).first()
             assertEquals(text, "dragon", best.card.key)
             assertEquals(text, 1f, best.score, 0f)
         }
@@ -38,7 +38,7 @@ class CardNameMatcherTest {
     fun `German and English names still match`() {
         val matcher = CardNameMatcher(lookup(dragonPt))
         for ((text, key) in listOf("Drache" to "dragon", "Dragon" to "dragon", "KÖNIGIN" to "queen", "Große Flut" to "great_flood")) {
-            val best = matcher.scoredCandidates(text).first()
+            val best = matcher.scoredCandidates(text, newSuits = false).first()
             assertEquals(text, key, best.card.key)
             assertEquals(text, 1f, best.score, 0f)
         }

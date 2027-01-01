@@ -468,6 +468,7 @@
     <string name="settings_confirm_clear_data_body">Profiles are kept, but all games, rounds and cards will be removed. This action cannot be undone.</string>
     <string name="settings_confirm_reset_app_title">Really reset the app?</string>
     <string name="settings_confirm_reset_app_body">All data, profiles and settings will be deleted. You will be taken back to onboarding afterwards.</string>
+    <string name="settings_confirm_reset_app_body_sandbox">Favorites and settings will be deleted, along with any games and profiles saved earlier. This action cannot be undone.</string>
     <string name="settings_confirm_keyword">DELETE</string>
     <string name="settings_confirm_type_keyword">Type %1$s to confirm</string>
     <string name="settings_confirm_delete">Delete</string>

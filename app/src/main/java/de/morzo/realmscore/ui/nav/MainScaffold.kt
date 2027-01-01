@@ -103,8 +103,16 @@ private fun NavHostController.navigateAcross(route: String, restore: Boolean = f
     }
 }
 
+/**
+ * For back arrows that may sit right on top of the start screen: unlike a plain popBackStack(), a
+ * double tap can't pop the start screen too and leave the window blank.
+ */
+private fun NavHostController.navigateBack() {
+    if (previousBackStackEntry != null) popBackStack()
+}
+
 @Composable
-fun MainScaffold(container: AppContainer) {
+fun MainScaffold(container: AppContainer, sandboxOnly: Boolean = SANDBOX_ONLY) {
     val tabNavController = rememberNavController()
 
     fun homeViewModel(): HomeViewModel.Factory = HomeViewModel.Factory(
@@ -137,7 +145,7 @@ fun MainScaffold(container: AppContainer) {
     }
 
     Scaffold(
-        bottomBar = { AppBottomNavigation(tabNavController) },
+        bottomBar = { if (!sandboxOnly) AppBottomNavigation(tabNavController) },
         // The outer scaffold owns only the bottom-nav inset. The status-bar (top) inset is left to
         // each screen — those with a TopAppBar let it draw under the status bar, the bare tab screens
         // (Home/Settings) add it back themselves. Passing it down here too would double it, leaving an
@@ -147,7 +155,7 @@ fun MainScaffold(container: AppContainer) {
     ) { padding ->
         NavHost(
             navController = tabNavController,
-            startDestination = Routes.SECTION_START,
+            startDestination = if (sandboxOnly) Routes.SECTION_SANDBOX else Routes.SECTION_START,
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
@@ -200,6 +208,11 @@ fun MainScaffold(container: AppContainer) {
                     )
                     SettingsScreen(
                         viewModel = vm,
+                        sandboxOnly = sandboxOnly,
+                        // Without the bottom bar, the screen needs its own way back.
+                        onBack = if (sandboxOnly) {
+                            { tabNavController.navigateBack() }
+                        } else null,
                         onChangeUsername = {
                             tabNavController.navigate(Routes.USERNAME_CHANGE)
                         },
@@ -211,9 +224,10 @@ fun MainScaffold(container: AppContainer) {
                         },
                         // Reset wiped the owner profile and all settings. Relaunch the Activity with a
                         // cleared task so a fresh MainActivity starts with no saved nav back stack: the
-                        // splash re-runs, finds no owner, and routes to onboarding. (A plain recreate()
-                        // would restore the saved back stack and land back in the main app; navigating
-                        // in-graph here would dispose this very screen's ViewModel mid-callback.)
+                        // app starts over in onboarding, or in an empty Sandbox when sandbox-only. (A
+                        // plain recreate() would restore the saved back stack and land back in the main
+                        // app; navigating in-graph here would dispose this very screen's ViewModel
+                        // mid-callback.)
                         onAppReset = {
                             activity?.let { act ->
                                 val intent = Intent(act, MainActivity::class.java).apply {
@@ -233,7 +247,7 @@ fun MainScaffold(container: AppContainer) {
                     )
                     ProfileManagementScreen(
                         viewModel = vm,
-                        onBack = { tabNavController.popBackStack() },
+                        onBack = { tabNavController.navigateBack() },
                     )
                 }
                 composable(Routes.USERNAME_CHANGE) {
@@ -244,14 +258,14 @@ fun MainScaffold(container: AppContainer) {
                     )
                     UsernameChangeScreen(
                         viewModel = vm,
-                        onDone = { tabNavController.popBackStack() },
-                        onBack = { tabNavController.popBackStack() },
+                        onDone = { tabNavController.navigateBack() },
+                        onBack = { tabNavController.navigateBack() },
                     )
                 }
                 composable(Routes.SCAN_DEBUG) {
                     ScanDebugScreen(
                         scanner = container.cardScanner,
-                        onBack = { tabNavController.popBackStack() },
+                        onBack = { tabNavController.navigateBack() },
                     )
                 }
                 composable(Routes.JOIN_SESSION) {
@@ -638,6 +652,11 @@ fun MainScaffold(container: AppContainer) {
                         onOpenFavorites = {
                             tabNavController.navigate(Routes.sandboxFavoritesRoute())
                         },
+                        onOpenSettings = if (sandboxOnly) {
+                            {
+                                tabNavController.navigate(Routes.TAB_SETTINGS) { launchSingleTop = true }
+                            }
+                        } else null,
                     )
                 }
                 composable(Routes.SANDBOX_FAVORITES) {
@@ -653,7 +672,7 @@ fun MainScaffold(container: AppContainer) {
                                 popUpTo(Routes.SANDBOX_FAVORITES) { inclusive = true }
                             }
                         },
-                        onBack = { tabNavController.popBackStack() },
+                        onBack = { tabNavController.navigateBack() },
                     )
                 }
             }

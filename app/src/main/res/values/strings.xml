@@ -471,6 +471,7 @@
     <string name="settings_confirm_clear_data_body">Profile bleiben erhalten, aber alle Spiele, Runden und Karten werden entfernt. Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="settings_confirm_reset_app_title">App wirklich zurücksetzen?</string>
     <string name="settings_confirm_reset_app_body">Alle Daten, Profile und Einstellungen werden gelöscht. Du landest danach wieder im Onboarding.</string>
+    <string name="settings_confirm_reset_app_body_sandbox">Favoriten und Einstellungen werden gelöscht, ebenso früher gespeicherte Spiele und Profile. Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="settings_confirm_keyword">LÖSCHEN</string>
     <string name="settings_confirm_type_keyword">Tippe %1$s um zu bestätigen</string>
     <string name="settings_confirm_delete">Löschen</string>

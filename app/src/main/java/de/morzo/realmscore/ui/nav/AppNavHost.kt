@@ -21,7 +21,8 @@ fun AppNavHost(container: AppContainer) {
 
     NavHost(
         navController = navController,
-        startDestination = Routes.SPLASH,
+        // Only the game flow needs the owner profile that onboarding creates.
+        startDestination = if (SANDBOX_ONLY) Routes.MAIN else Routes.SPLASH,
     ) {
         composable(Routes.SPLASH) {
             SplashRoute(

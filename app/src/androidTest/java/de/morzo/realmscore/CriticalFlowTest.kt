@@ -8,13 +8,16 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.morzo.realmscore.ui.MainActivity
+import de.morzo.realmscore.ui.nav.SANDBOX_ONLY
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** The full app's first steps. Only applies with [SANDBOX_ONLY] off; see [SandboxOnlyFlowTest]. */
 @RunWith(AndroidJUnit4::class)
 class CriticalFlowTest {
 
@@ -26,6 +29,7 @@ class CriticalFlowTest {
 
     @Before
     fun resetAppState() = runBlocking {
+        assumeFalse(SANDBOX_ONLY)
         container.resetUseCase.resetApp()
     }
 

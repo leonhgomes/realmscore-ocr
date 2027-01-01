@@ -13,26 +13,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +60,11 @@ import de.morzo.realmscore.domain.model.AppLanguage
 import de.morzo.realmscore.domain.model.Profile
 import de.morzo.realmscore.domain.model.ThemeMode
 
+/**
+ * @param sandboxOnly hides every option that only matters to games.
+ * @param onBack non-null shows a top bar with a back arrow.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -63,6 +72,8 @@ fun SettingsScreen(
     onManageProfiles: () -> Unit,
     onAppReset: () -> Unit,
     onOpenScanDebug: () -> Unit = {},
+    sandboxOnly: Boolean = false,
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -128,45 +139,66 @@ fun SettingsScreen(
         if (uri != null) pendingImportUri = uri.toString()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Scaffold(
+        topBar = {
+            if (onBack != null) {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.tab_settings)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                            )
+                        }
+                    },
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(padding)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(vertical = 16.dp),
     ) {
-        item { SectionHeader(stringResource(R.string.settings_profile)) }
-        item {
-            ProfileSection(
-                owner = state.ownerProfile,
-                onChangeUsername = onChangeUsername,
-                onManageProfiles = onManageProfiles,
-            )
+        if (!sandboxOnly) {
+            item { SectionHeader(stringResource(R.string.settings_profile)) }
+            item {
+                ProfileSection(
+                    owner = state.ownerProfile,
+                    onChangeUsername = onChangeUsername,
+                    onManageProfiles = onManageProfiles,
+                )
+            }
         }
 
         item { SectionHeader(stringResource(R.string.settings_game)) }
-        item {
-            IntField(
-                label = stringResource(R.string.settings_default_point_limit),
-                value = state.defaultPointLimit,
-                onValueChange = viewModel::setDefaultPointLimit,
-            )
-        }
-        item {
-            IntField(
-                label = stringResource(R.string.settings_default_round_count),
-                value = state.defaultRoundCount,
-                onValueChange = viewModel::setDefaultRoundCount,
-            )
-        }
-        item {
-            ToggleRow(
-                label = stringResource(R.string.settings_discard_capture_enabled),
-                checked = state.discardCaptureEnabled,
-                onCheckedChange = viewModel::setDiscardCaptureEnabled,
-            )
+        if (!sandboxOnly) {
+            item {
+                IntField(
+                    label = stringResource(R.string.settings_default_point_limit),
+                    value = state.defaultPointLimit,
+                    onValueChange = viewModel::setDefaultPointLimit,
+                )
+            }
+            item {
+                IntField(
+                    label = stringResource(R.string.settings_default_round_count),
+                    value = state.defaultRoundCount,
+                    onValueChange = viewModel::setDefaultRoundCount,
+                )
+            }
+            item {
+                ToggleRow(
+                    label = stringResource(R.string.settings_discard_capture_enabled),
+                    checked = state.discardCaptureEnabled,
+                    onCheckedChange = viewModel::setDiscardCaptureEnabled,
+                )
+            }
         }
         item {
             ToggleRow(
@@ -175,29 +207,31 @@ fun SettingsScreen(
                 onCheckedChange = viewModel::setPickerSearchEnabled,
             )
         }
-        item {
-            ToggleRow(
-                label = stringResource(R.string.settings_camera_scan_enabled),
-                checked = state.cameraScanEnabled,
-                onCheckedChange = viewModel::setCameraScanEnabled,
-            )
-        }
+        if (!sandboxOnly) {
+            item {
+                ToggleRow(
+                    label = stringResource(R.string.settings_camera_scan_enabled),
+                    checked = state.cameraScanEnabled,
+                    onCheckedChange = viewModel::setCameraScanEnabled,
+                )
+            }
 
-        // Phase 30: defaults for the expansion switches of a new game.
-        item { SectionHeader(stringResource(R.string.settings_expansion_title)) }
-        item {
-            ToggleRow(
-                label = stringResource(R.string.settings_expansion_cursed_items),
-                checked = state.defaultCursedItemsEnabled,
-                onCheckedChange = viewModel::setDefaultCursedItemsEnabled,
-            )
-        }
-        item {
-            ToggleRow(
-                label = stringResource(R.string.settings_expansion_new_suits),
-                checked = state.defaultNewSuitsEnabled,
-                onCheckedChange = viewModel::setDefaultNewSuitsEnabled,
-            )
+            // Phase 30: defaults for the expansion switches of a new game.
+            item { SectionHeader(stringResource(R.string.settings_expansion_title)) }
+            item {
+                ToggleRow(
+                    label = stringResource(R.string.settings_expansion_cursed_items),
+                    checked = state.defaultCursedItemsEnabled,
+                    onCheckedChange = viewModel::setDefaultCursedItemsEnabled,
+                )
+            }
+            item {
+                ToggleRow(
+                    label = stringResource(R.string.settings_expansion_new_suits),
+                    checked = state.defaultNewSuitsEnabled,
+                    onCheckedChange = viewModel::setDefaultNewSuitsEnabled,
+                )
+            }
         }
 
         item { SectionHeader(stringResource(R.string.settings_appearance)) }
@@ -225,6 +259,7 @@ fun SettingsScreen(
         item {
             DataSection(
                 info = state.dataInfo,
+                sandboxOnly = sandboxOnly,
                 onExportBackup = { viewModel.exportBackup(context) },
                 onImportBackup = { importPicker.launch("application/json") },
                 onClearGameData = { showClearGameDataDialog = true },
@@ -247,12 +282,6 @@ fun SettingsScreen(
             }
         }
     }
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(16.dp),
-        )
     }
 
     pendingImportUri?.let { uriString ->
@@ -290,7 +319,10 @@ fun SettingsScreen(
     if (showResetAppDialog) {
         ConfirmDeleteDialog(
             title = stringResource(R.string.settings_confirm_reset_app_title),
-            body = stringResource(R.string.settings_confirm_reset_app_body),
+            body = stringResource(
+                if (sandboxOnly) R.string.settings_confirm_reset_app_body_sandbox
+                else R.string.settings_confirm_reset_app_body,
+            ),
             onDismiss = { showResetAppDialog = false },
             onConfirmed = {
                 showResetAppDialog = false
@@ -488,6 +520,7 @@ private fun ThemeModeRadioGroup(
 @Composable
 private fun DataSection(
     info: DataInfo,
+    sandboxOnly: Boolean,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onClearGameData: () -> Unit,
@@ -495,32 +528,35 @@ private fun DataSection(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.settings_data_open_games, info.openGamesCount))
-            Text(stringResource(R.string.settings_data_closed_games, info.closedGamesCount))
-            Text(stringResource(R.string.settings_data_rounds, info.totalRoundsCount))
-            Text(stringResource(R.string.settings_data_profiles, info.profilesCount))
-            Spacer(Modifier.height(12.dp))
-            OutlinedButton(
-                onClick = onExportBackup,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.settings_export_backup))
+            // The backup holds games and profiles only, no Sandbox favorites.
+            if (!sandboxOnly) {
+                Text(stringResource(R.string.settings_data_open_games, info.openGamesCount))
+                Text(stringResource(R.string.settings_data_closed_games, info.closedGamesCount))
+                Text(stringResource(R.string.settings_data_rounds, info.totalRoundsCount))
+                Text(stringResource(R.string.settings_data_profiles, info.profilesCount))
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onExportBackup,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_export_backup))
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onImportBackup,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_import_backup))
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onClearGameData,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.settings_clear_game_data))
+                }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onImportBackup,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.settings_import_backup))
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onClearGameData,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.settings_clear_game_data))
-            }
-            Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = onResetApp,
                 modifier = Modifier.fillMaxWidth(),

@@ -628,4 +628,22 @@
     <string name="sandbox_discard_too_many">Mehr als %1$d Karten: liegen noch Karten der letzten Runde hier?</string>
     <string name="sandbox_section_expand">Aufklappen</string>
     <string name="sandbox_section_collapse">Zuklappen</string>
+
+    <!-- Round table: every player of one game -->
+    <string name="table_scoreboard">Punktestand</string>
+    <string name="table_player_default">Spieler %1$d</string>
+    <string name="table_discard">Mittelfeld</string>
+    <string name="table_take_photos">Karten fotografieren</string>
+    <string name="table_next">Weiter: %1$s</string>
+    <string name="table_scan_title">Foto: %1$s</string>
+    <string name="table_new_game">Neues Spiel</string>
+    <string name="table_new_game_done">Karten, Gegenstände und Mittelfeld geleert</string>
+    <string name="table_undo">Rückgängig</string>
+    <string name="table_no_cards">Noch keine Karten</string>
+    <string name="table_duplicate">Doppelte Karte: %1$s (%2$s)</string>
+    <string name="table_open_jokers">Joker noch nicht gewählt</string>
+    <string name="table_winner">Sieger</string>
+    <string name="table_rename_player">Name ändern</string>
+    <string name="table_fewer_players">Weniger Spieler</string>
+    <string name="table_more_players">Mehr Spieler</string>
 </resources>

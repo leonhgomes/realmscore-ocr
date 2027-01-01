@@ -1,6 +1,7 @@
 package de.morzo.realmscore.domain.repository
 
 import de.morzo.realmscore.domain.model.AppLanguage
+import de.morzo.realmscore.domain.model.TableSetup
 import de.morzo.realmscore.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
@@ -44,6 +45,10 @@ interface SettingsRepository {
      */
     val expansionEnabled: Flow<Boolean>
     suspend fun setExpansionEnabled(value: Boolean)
+
+    /** Player count and names of the round table. */
+    val tableSetup: Flow<TableSetup>
+    suspend fun setTableSetup(value: TableSetup)
 
     /** When true, the embedded KartenPick card picker shows its text-search field (default on). */
     val pickerSearchEnabled: Flow<Boolean>

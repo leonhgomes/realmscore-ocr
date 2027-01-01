@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import de.morzo.realmscore.domain.model.AppLanguage
+import de.morzo.realmscore.domain.model.TableSetup
 import de.morzo.realmscore.domain.model.ThemeMode
 import de.morzo.realmscore.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -99,6 +100,21 @@ class SettingsRepositoryImpl(applicationContext: Context) : SettingsRepository {
         dataStore.edit { prefs -> prefs[KEY_EXPANSION_ENABLED] = value }
     }
 
+    override val tableSetup: Flow<TableSetup> = dataStore.data.map { prefs ->
+        TableSetup(
+            playerCount = prefs[KEY_TABLE_PLAYER_COUNT] ?: TableSetup.DEFAULT_PLAYERS,
+            names = prefs[KEY_TABLE_PLAYER_NAMES]?.split('\n').orEmpty().map { name -> name.ifEmpty { null } },
+        )
+    }
+
+    override suspend fun setTableSetup(value: TableSetup) {
+        dataStore.edit { prefs ->
+            prefs[KEY_TABLE_PLAYER_COUNT] = value.playerCount
+            // One name per line; names hold no line breaks.
+            prefs[KEY_TABLE_PLAYER_NAMES] = value.names.joinToString("\n") { it.orEmpty() }
+        }
+    }
+
     override val pickerSearchEnabled: Flow<Boolean> =
         dataStore.data.map { prefs -> prefs[KEY_PICKER_SEARCH_ENABLED] ?: true }
 
@@ -128,6 +144,8 @@ class SettingsRepositoryImpl(applicationContext: Context) : SettingsRepository {
         private val KEY_DEFAULT_CURSED_ITEMS = booleanPreferencesKey("default_cursed_items_enabled")
         private val KEY_DEFAULT_NEW_SUITS = booleanPreferencesKey("default_new_suits_enabled")
         private val KEY_EXPANSION_ENABLED = booleanPreferencesKey("expansion_enabled")
+        private val KEY_TABLE_PLAYER_COUNT = intPreferencesKey("table_player_count")
+        private val KEY_TABLE_PLAYER_NAMES = stringPreferencesKey("table_player_names")
         private val KEY_PICKER_SEARCH_ENABLED = booleanPreferencesKey("picker_search_enabled")
         private val KEY_CAMERA_SCAN_ENABLED = booleanPreferencesKey("camera_scan_enabled")
     }

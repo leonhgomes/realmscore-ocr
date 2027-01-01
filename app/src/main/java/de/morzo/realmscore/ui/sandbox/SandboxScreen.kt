@@ -72,9 +72,8 @@ import de.morzo.realmscore.domain.scoring.ScoringResult
 import de.morzo.realmscore.ui.components.BreakdownMode
 import de.morzo.realmscore.ui.components.BreakdownModeChips
 import de.morzo.realmscore.ui.components.CardPicker
-import de.morzo.realmscore.ui.components.CardPickerContent
 import de.morzo.realmscore.ui.components.HandBreakdownBody
-import de.morzo.realmscore.ui.handentry.OverlappingHandStack
+import de.morzo.realmscore.ui.sandbox.components.CardPickStage
 import de.morzo.realmscore.ui.sandbox.components.HandSlotsRow
 import de.morzo.realmscore.ui.sandbox.components.JokerSection
 import de.morzo.realmscore.ui.sandbox.components.NecromancerRowData
@@ -125,9 +124,6 @@ fun SandboxScreen(
     val openFavorites = onOpenFavorites.takeIf { showCompareAndFavorites }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pickerForSlot by rememberSaveable { mutableStateOf<Int?>(null) }
-    // Slot the KartenPick fan's embedded picker fills next: a tapped filled card overrides the
-    // default (first empty) so the user re-picks it inline; reset once a card is placed.
-    var pickTarget by rememberSaveable { mutableStateOf<Int?>(null) }
     var necromancerPickerOpen by rememberSaveable { mutableStateOf(false) }
     var renameOpen by rememberSaveable { mutableStateOf(false) }
     var compareSnapshot by remember { mutableStateOf<HandSnapshot?>(null) }
@@ -289,52 +285,20 @@ fun SandboxScreen(
         }
 
         when (stage) {
-            SandboxStage.CardPick -> Column(
+            SandboxStage.CardPick -> CardPickStage(
+                slots = state.slots,
+                usualHandSize = HandRules.slotCount(state.newSuits, state.cursedItems.isNotEmpty()),
+                allCards = viewModel.allCards,
+                showSearch = searchEnabled,
+                onOpenCamera = { openCamera(ScanTarget.Hand) },
+                onCardChosen = viewModel::setCardInSlot,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
                     .consumeWindowInsets(padding)
                     .imePadding()
                     .padding(16.dp),
-            ) {
-                Button(onClick = { openCamera(ScanTarget.Hand) }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(
-                        imageVector = Icons.Default.CameraAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.camera_scan_title))
-                }
-                Spacer(Modifier.height(12.dp))
-                val targetSlot = pickTarget ?: state.slots.indexOfFirst { it is CardSlot.Empty }
-                val targetCard = (state.slots.getOrNull(targetSlot) as? CardSlot.Filled)?.card
-                val pickerExcluded =
-                    if (targetCard != null) placedKeys - targetCard.key else placedKeys
-                OverlappingHandStack(
-                    // Empty places up to a usual hand, so the fan does not spread anew with every card.
-                    slots = state.slots + List(
-                        (HandRules.slotCount(state.newSuits, state.cursedItems.isNotEmpty()) - state.slots.size)
-                            .coerceAtLeast(0),
-                    ) { CardSlot.Empty },
-                    currentSlot = targetSlot,
-                    onSlotTap = { idx -> pickTarget = idx },
-                )
-                Spacer(Modifier.height(16.dp))
-                CardPickerContent(
-                    allCards = viewModel.allCards,
-                    excludedKeys = pickerExcluded,
-                    highlightedKey = targetCard?.key,
-                    showSearch = searchEnabled,
-                    onCardChosen = { card ->
-                        if (targetSlot >= 0) viewModel.setCardInSlot(targetSlot, card)
-                        pickTarget = null
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                )
-            }
+            )
 
             SandboxStage.Main -> Column(
                 modifier = Modifier
@@ -614,7 +578,7 @@ private fun MainTopBar(
 /** Inline points section (spec 25.6): the former bottom score banner moves up here as the header,
  *  with the Ring/Liste toggle on the right and the chosen view rendered below it. */
 @Composable
-private fun SandboxScoreSection(
+internal fun SandboxScoreSection(
     score: Int,
     cards: List<CardDefinition>,
     result: ScoringResult,

@@ -678,4 +678,22 @@
     <string name="sandbox_discard_too_many">More than %1$d cards: are some left over from the last round?</string>
     <string name="sandbox_section_expand">Expand</string>
     <string name="sandbox_section_collapse">Collapse</string>
+
+    <!-- Round table: every player of one game -->
+    <string name="table_scoreboard">Scoreboard</string>
+    <string name="table_player_default">Player %1$d</string>
+    <string name="table_discard">Discard</string>
+    <string name="table_take_photos">Take photos</string>
+    <string name="table_next">Next: %1$s</string>
+    <string name="table_scan_title">Photo: %1$s</string>
+    <string name="table_new_game">New game</string>
+    <string name="table_new_game_done">Cards, items and discard cleared</string>
+    <string name="table_undo">Undo</string>
+    <string name="table_no_cards">No cards yet</string>
+    <string name="table_duplicate">Repeated card: %1$s (%2$s)</string>
+    <string name="table_open_jokers">Wild card not chosen yet</string>
+    <string name="table_winner">Winner</string>
+    <string name="table_rename_player">Change name</string>
+    <string name="table_fewer_players">Fewer players</string>
+    <string name="table_more_players">More players</string>
 </resources>

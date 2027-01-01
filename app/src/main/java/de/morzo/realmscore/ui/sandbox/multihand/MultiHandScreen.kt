@@ -65,7 +65,8 @@ import de.morzo.realmscore.ui.util.displayName
 
 /**
  * Multi-Hand compare view (Phase 22): two independent Sandbox hands side by side. The left hand is
- * pre-filled from [initialLeft]; the right starts empty. A score-comparison header sits on top. No
+ * pre-filled from [initialLeft]; the right starts empty, at the same table (new suits, player count
+ * and discard pile). A score-comparison header sits on top. No
  * ring visualization here — that stays exclusive to the single-hand Sandbox.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,15 +83,17 @@ fun MultiHandScreen(
             cardLookup = container.cardLookup,
             engine = container.scoringEngine,
             solver = container.optimalSolver,
+            cursedItemLookup = container.cursedItemLookup,
         ),
     )
     val vmRight: SandboxViewModel = viewModel(
         key = "multihand-right",
         factory = SandboxViewModel.Factory(
-            launchData = SandboxLaunchData.Empty,
+            launchData = SandboxLaunchData.Prefilled(initialLeft.withoutHand()),
             cardLookup = container.cardLookup,
             engine = container.scoringEngine,
             solver = container.optimalSolver,
+            cursedItemLookup = container.cursedItemLookup,
         ),
     )
 
@@ -289,10 +292,11 @@ private fun SandboxHandColumn(
     }
 
     if (necromancerPickerOpen) {
-        // Discard pile is never scanned in the compare view, so offer the full eligible set.
-        val candidates = remember(placedKeys, state.newSuits) {
+        // The discard pile comes from the single-hand Sandbox; if it is unknown, offer every eligible card.
+        val candidates = remember(placedKeys, state.newSuits, state.discardScanned, state.discardCards) {
             val suits = JokerTargets.necromancerSuits(state.necromancerCard?.key ?: "necromancer")
-            vm.allCards.filter { it.suit in suits && it.key !in placedKeys }
+            val pool = if (state.discardScanned) state.discardCards else vm.allCards
+            pool.filter { it.suit in suits && it.key !in placedKeys }
         }
         CardPicker(
             allCards = candidates,

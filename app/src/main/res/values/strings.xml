@@ -612,4 +612,8 @@
     <string name="hand_optional_slot">optional</string>
     <string name="sandbox_new_suits_toggle">Neue Kartenfarben</string>
     <string name="sandbox_player_count">Spieler: %1$d</string>
+    <string name="sandbox_discard_clear">Mittelfeld leeren</string>
+    <string name="sandbox_discard_too_many">Mehr als %1$d Karten: liegen noch Karten der letzten Runde hier?</string>
+    <string name="sandbox_section_expand">Aufklappen</string>
+    <string name="sandbox_section_collapse">Zuklappen</string>
 </resources>

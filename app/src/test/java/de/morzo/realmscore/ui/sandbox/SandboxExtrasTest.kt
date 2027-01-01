@@ -1,0 +1,184 @@
+package de.morzo.realmscore.ui.sandbox
+
+import de.morzo.realmscore.data.cards.CardLookup
+import de.morzo.realmscore.domain.model.CursedItem
+import de.morzo.realmscore.domain.scoring.TestFixture
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** Cursed items and the discard pile in the Sandbox. */
+class SandboxExtrasTest {
+
+    private val lookup = CardLookup { path: String ->
+        listOf("src/main/assets/$path", "app/src/main/assets/$path").map(::File).first { it.exists() }.inputStream()
+    }
+
+    private val portal = CursedItem("cursed_portal", "Portal", "Portal", points = -20)
+    private val spyglass = CursedItem("cursed_spyglass", "Fernglas", "Spyglass", points = -1, pointsTwoPlayer = -10)
+
+    private fun viewModel(launchData: SandboxLaunchData = SandboxLaunchData.Empty) = SandboxViewModel(
+        launchData = launchData,
+        cardLookup = lookup,
+        engine = TestFixture.engine,
+        optimalSolver = TestFixture.solver,
+        handCardRepo = null,
+        roundRepo = null,
+        gameRepo = null,
+        profileRepo = null,
+        favoriteRepo = null,
+        allCursedItems = listOf(portal, spyglass),
+    )
+
+    private fun cards(vararg keys: String) = keys.map { lookup.getByKey(it)!! }
+
+    private val baseHand = cards(
+        "dragon", "necromancer", "bell_tower", "forest", "rangers", "unicorn", "great_flood",
+    )
+
+    private val SandboxViewModel.state get() = uiState.value
+    private fun SandboxViewModel.discardKeys() = state.discardCards.map { it.key }
+    private val SandboxViewModel.necromancerPick get() = state.jokerAssignments["necromancer"]?.targetCardKey
+
+    @Test
+    fun `used cursed items add to the total and go when switched off`() {
+        val vm = viewModel()
+        vm.setCardsFromScan(baseHand)
+        val cardPoints = vm.state.score
+
+        vm.toggleCursedItem(portal.key)
+        assertEquals("items are off", cardPoints, vm.state.score)
+
+        vm.setCursedItemsEnabled(true)
+        vm.toggleCursedItem(portal.key)
+        vm.toggleCursedItem(spyglass.key)
+        assertEquals(cardPoints - 21, vm.state.score)
+
+        vm.setPlayerCount(2)
+        assertEquals("the Spyglass costs 10 with two players", cardPoints - 30, vm.state.score)
+
+        vm.toggleCursedItem(portal.key)
+        assertEquals(cardPoints - 10, vm.state.score)
+
+        vm.setCursedItemsEnabled(false)
+        assertEquals(cardPoints, vm.state.score)
+        assertTrue(vm.state.cursedItems.isEmpty())
+        assertEquals(baseHand, vm.state.filledCards)
+    }
+
+    @Test
+    fun `the Portal asks for an eighth card in the base game`() {
+        val vm = viewModel()
+        vm.setCursedItemsEnabled(true)
+        assertEquals(8, vm.state.slots.size)
+        vm.setCardsFromScan(baseHand)
+        assertTrue(vm.state.isHandComplete)
+
+        vm.toggleCursedItem(portal.key)
+        assertFalse(vm.state.isHandComplete)
+        vm.setCardInSlot(7, cards("king").single())
+        assertTrue(vm.state.isHandComplete)
+    }
+
+    @Test
+    fun `the discard pile scores the Undead`() {
+        val vm = viewModel()
+        vm.setNewSuits(true)
+        vm.setCardsFromScan(cards("expansion_death_knight"))
+        val before = vm.state.score
+
+        // Two armies and a weapon count 7 each, the forest does not.
+        vm.addDiscardFromScan(cards("rangers", "dwarvish_infantry", "warship", "forest"))
+        assertEquals(before + 21, vm.state.score)
+    }
+
+    @Test
+    fun `a second discard photo adds the missing cards only`() {
+        val vm = viewModel()
+        vm.addDiscardFromScan(cards("king", "queen"))
+        vm.addDiscardFromScan(cards("queen", "warship"))
+        assertEquals(listOf("king", "queen", "warship"), vm.discardKeys())
+
+        vm.replaceDiscardCard("queen", cards("princess").single())
+        vm.removeDiscardCard("king")
+        assertEquals(listOf("princess", "warship"), vm.discardKeys())
+
+        vm.clearDiscard()
+        assertTrue(vm.discardKeys().isEmpty())
+        assertFalse(vm.state.discardScanned)
+    }
+
+    @Test
+    fun `a card taken into the hand leaves the discard pile`() {
+        val vm = viewModel()
+        vm.addDiscardFromScan(cards("king", "dragon"))
+        vm.setCardsFromScan(baseHand)
+        assertEquals(listOf("king"), vm.discardKeys())
+        vm.setCardInSlot(0, cards("king").single())
+        assertTrue(vm.discardKeys().isEmpty())
+    }
+
+    @Test
+    fun `the Necromancer keeps only a pick that lies in the discard pile`() {
+        val vm = viewModel()
+        vm.setCardsFromScan(baseHand)
+        vm.setNecromancerPick("king")
+        vm.addDiscardCard(cards("king").single())
+        assertEquals("king", vm.necromancerPick)
+
+        vm.addDiscardCard(cards("queen").single())
+        vm.removeDiscardCard("king")
+        assertNull(vm.necromancerPick)
+    }
+
+    @Test
+    fun `the next hand photo keeps the shared discard pile but not the used items`() {
+        val vm = viewModel()
+        vm.setCursedItemsEnabled(true)
+        vm.setCardsFromScan(baseHand)
+        vm.toggleCursedItem(portal.key)
+        vm.addDiscardFromScan(cards("king"))
+
+        vm.setCardsFromScan(cards("queen", "forest"))
+        assertEquals(listOf("king"), vm.discardKeys())
+        assertTrue(vm.state.cursedItemsEnabled)
+        assertTrue(vm.state.cursedItems.isEmpty())
+
+        vm.reset()
+        assertTrue(vm.discardKeys().isEmpty())
+        assertTrue(vm.state.cursedItemsEnabled)
+    }
+
+    @Test
+    fun `leaving the new suits removes their cards from the discard pile`() {
+        val vm = viewModel()
+        vm.setNewSuits(true)
+        vm.addDiscardFromScan(cards("expansion_ghoul", "king"))
+        vm.setNewSuits(false)
+        assertEquals(listOf("king"), vm.discardKeys())
+    }
+
+    @Test
+    fun `the compare view starts from the same score and the same table`() {
+        val vm = viewModel()
+        vm.setCursedItemsEnabled(true)
+        vm.setNewSuits(true)
+        vm.setPlayerCount(3)
+        vm.setCardsFromScan(cards("expansion_death_knight", "forest"))
+        vm.toggleCursedItem(portal.key)
+        vm.addDiscardFromScan(cards("rangers"))
+
+        val left = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot()))
+        assertEquals(vm.state.score, left.state.score)
+
+        val right = viewModel(SandboxLaunchData.Prefilled(vm.currentSnapshot().withoutHand()))
+        assertTrue(right.state.filledCards.isEmpty())
+        assertEquals(9, right.state.slots.size)
+        assertEquals(0, right.state.score)
+        assertEquals(3, right.state.playerCount)
+        assertEquals(listOf("rangers"), right.discardKeys())
+    }
+}

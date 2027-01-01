@@ -664,4 +664,8 @@
     <string name="hand_optional_slot">optional</string>
     <string name="sandbox_new_suits_toggle">New suits</string>
     <string name="sandbox_player_count">Players: %1$d</string>
+    <string name="sandbox_discard_clear">Clear pile</string>
+    <string name="sandbox_discard_too_many">More than %1$d cards: are some left over from the last round?</string>
+    <string name="sandbox_section_expand">Expand</string>
+    <string name="sandbox_section_collapse">Collapse</string>
 </resources>

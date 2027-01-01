@@ -23,7 +23,6 @@ import de.morzo.realmscore.ui.util.currentLocale
  * points matter, so this is a plain multi-select; an item recorded for another player is disabled,
  * since each exists once.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CursedItemsSection(
     items: List<CursedItem>,
@@ -33,7 +32,6 @@ fun CursedItemsSection(
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val locale = currentLocale()
     val total = items.filter { it.key in selectedKeys }.sumOf { it.pointsFor(playerCount) }
     Surface(modifier = modifier.fillMaxWidth(), tonalElevation = 1.dp) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -46,20 +44,14 @@ fun CursedItemsSection(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            CursedItemChips(
+                items = items,
+                selectedKeys = selectedKeys,
+                usedByOthers = usedByOthers,
+                playerCount = playerCount,
+                onToggle = onToggle,
                 modifier = Modifier.padding(top = 8.dp),
-            ) {
-                items.sortedBy { it.displayName(locale) }.forEach { item ->
-                    val selected = item.key in selectedKeys
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onToggle(item.key) },
-                        enabled = selected || item.key !in usedByOthers,
-                        label = { Text("${item.displayName(locale)} (${signed(item.pointsFor(playerCount))})") },
-                    )
-                }
-            }
+            )
             Text(
                 text = stringResource(
                     R.string.cursed_items_total,
@@ -72,4 +64,32 @@ fun CursedItemsSection(
     }
 }
 
-private fun signed(value: Int): String = if (value > 0) "+$value" else value.toString()
+/** The items as a multi-select, alphabetical, each with its points. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CursedItemChips(
+    items: List<CursedItem>,
+    selectedKeys: Set<String>,
+    playerCount: Int,
+    onToggle: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    usedByOthers: Set<String> = emptySet(),
+) {
+    val locale = currentLocale()
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier,
+    ) {
+        items.sortedBy { it.displayName(locale) }.forEach { item ->
+            val selected = item.key in selectedKeys
+            FilterChip(
+                selected = selected,
+                onClick = { onToggle(item.key) },
+                enabled = selected || item.key !in usedByOthers,
+                label = { Text("${item.displayName(locale)} (${signed(item.pointsFor(playerCount))})") },
+            )
+        }
+    }
+}
+
+internal fun signed(value: Int): String = if (value > 0) "+$value" else value.toString()
